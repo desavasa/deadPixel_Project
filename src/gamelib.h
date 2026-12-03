@@ -11,22 +11,42 @@
 #include <stdio.h>
 
 // structs
-enum armas
+typedef enum armas
 {
-    cuchillo,
-    magnum,
-    escopeta1,
-    escopeta2,
-    tmp,
-    rifle
-};
+    CUCHILLO,
+    MAGNUM,
+    ESCP1,
+    ESCP2,
+    TMP,
+    RIFLE
+} armaActiva;
 
-enum objetos
+typedef enum objetos
 {
     botiquin,
-    comida,
-    cartuchos
-};
+    cartMag,
+    cartEscp,
+    cartTmp,
+    cartRifle
+} objeto;
+
+typedef enum _estados
+{
+    BATALLA_MENU,         // Esperando instrucción del jugador
+    BATALLA_ANIM_JUGADOR, // Animación de ataque del jugador
+    BATALLA_ANIM_ENEMIGO, // Animación de ataque del enemigo
+    BATALLA_VICTORIA      // Secuencia de mensajes al derrotar al zombi
+} EstadoBatalla;
+
+typedef struct
+{
+    Texture2D sheet;
+    int totalFrames;
+    int frameActual;
+    float tiempoXframe;
+    float timer;
+    bool activo;
+} sTframesBat;
 
 typedef struct _banderas
 {
@@ -57,22 +77,17 @@ typedef struct _items
     int carga;
     Texture2D icono;
     Texture2D sprite;
+    int animacion_b_indice;
 } sTitem;
 
 typedef struct _inv
 {
-    // guarda el indice del arma activa
-    int activo;
-    //
     sTitem bolsa[8];
     sTitem almacenamiento[16];
 } sTinv;
 
 typedef struct _sonidos
 {
-    Sound refugio_e;
-    Sound zom_hit;
-    Sound municion;
     Music menu;
     Music zom_corre;
     Music refugio_m;
@@ -91,14 +106,19 @@ typedef struct _player
     int vida_max;
     int vida;
     int nivel;
-    int arma;
+    int arma_actv;
     int dinero;
+    float timerDano;
+    float timerAtaque;
     sTinv inventario;
     Vector2 pos;
     Texture2D player;
     Texture2D barra;
     Texture2D relleno;
     Texture2D bolsa_m;
+    Sound zom_hit;
+    Sound refug;
+    Sound municion;
     sTframes anim;
 } sTplayer;
 
@@ -110,6 +130,7 @@ typedef struct _enemy
     int ataque;
     int tipo;
     float timer;
+    float timerDano;
     Vector2 pos;
     Vector2 dir;
     Texture2D sprite;
@@ -137,11 +158,15 @@ bool chocaConParedes(Rectangle hitbox, Rectangle paredes[], int totalParedes);
 void mov_jugador_colision(Vector2 *pos, Rectangle paredes[], int totalParedes);
 // Menú
 void mov_flechita(Vector2 *posf, sTband *band);
-void mov_flecha_batalla(Vector2 *posf, sTband *band, sTplayer *jugador, sTenemy *zombie, sTitem armas[]);
+
+// Batalla
+void an_batalla(sTframesBat *anim);
+bool reproducir_animacion(sTframesBat *anim, Rectangle destino);
+int mov_flecha_batalla(Vector2 *posf, sTband *band);
 void ataque_jugador(sTplayer *jugador, sTenemy *zombie, sTitem armas[]);
-void ataque_enemigo(sTplayer *jugador, sTenemy *zombie);
-void batalla(Vector2 *posf, sTband *band, Color green, Texture2D flecha, sTplayer *jugador, int *activo, 
-    sTitem armas[], sTenemy zombie[], int *zombie_activo, sTpcombate pant_combate);
+void ataque_enemigo(sTplayer *jugador, sTenemy *zombie, float *flash);
+void batalla(Vector2 *posf, sTband *band, Color green, Texture2D flecha, sTplayer *jugador, sTitem armas[], sTenemy zombie[],
+             int *zombie_activo, sTpcombate pant_combate, EstadoBatalla *estado, sTframesBat animaciones[]);
 // Zombies
 void init_zombies(sTenemy zombie[], int total, sTmapa map);
 void mov_zombie_colision(sTenemy *zombie, float velocidad, Rectangle paredes[], int totalParedes);
@@ -320,9 +345,11 @@ void mov_flechita(Vector2 *posf, sTband *band)
         if (band->menu == 1)
         {
             if (band->nivel == 0)
+            {
                 band->nivel = 1; // Asegura que siempre arranque en el Nivel 1
-            band->refugio = 0;   // Por si regresaste al menú estando dentro del refugio
-            band->batalla = 0;   // Por si regresaste estando en batalla
+            }
+            band->refugio = 0; // Por si regresaste al menú estando dentro del refugio
+            band->batalla = 0; // Por si regresaste estando en batalla
             band->main = 1;
             band->pausa = 0;
         }
@@ -340,198 +367,355 @@ void mov_flechita(Vector2 *posf, sTband *band)
     }
 }
 //*********************************************************
-void mov_flecha_batalla(Vector2 *posf, sTband *band, sTplayer *jugador, sTenemy *zombie, sTitem armas[])
+int mov_flecha_batalla(Vector2 *posf, sTband *band)
 {
     if (IsKeyPressed(KEY_RIGHT))
     {
         band->menu++;
         if (band->menu > 3)
+        {
             band->menu = 1;
+        }
     }
     else if (IsKeyPressed(KEY_LEFT))
     {
         band->menu--;
         if (band->menu < 1)
+        {
             band->menu = 3;
+        }
     }
 
-    if (band->menu == 1)
+    if (band->menu == 1) // Atacar
     {
         posf->x = 30.0f;
         posf->y = 890.0f;
-    } // Atacar
-    else if (band->menu == 2)
-    {
-        posf->x = 410.0f;
-        posf->y = 890.0f;
-    } // Inventario
+    }
     else
     {
-        posf->x = 790.0f;
-        posf->y = 890.0f;
-    } // Escapar
+        if (band->menu == 2) // Inventario
+        {
+            posf->x = 410.0f;
+            posf->y = 890.0f;
+        }
+        else // Escapar
+        {
+            posf->x = 790.0f;
+            posf->y = 890.0f;
+        }
+    }
 
     if (IsKeyPressed(KEY_ENTER))
     {
-        if (band->menu == 1)
-        {
-            ataque_jugador(jugador, zombie, armas);
-            if (zombie->vida > 0)
-            {
-                ataque_enemigo(jugador, zombie);
-            }
-        }
-        else if (band->menu == 2)
-        {
-            // abrir inventario
-        }
-        else
-        {
-            band->batalla = 0;
-            zombie->pos.x = GetScreenWidth() / 4.0f;
-            zombie->pos.y = GetScreenHeight() / 4.0f;
-        }
+        return band->menu;
     }
+    return 0;
 }
 //********************************************************
+// Funciones de ataques
+//*********************************************************
 void ataque_jugador(sTplayer *jugador, sTenemy *zombie, sTitem armas[])
 {
-    int *activo = &jugador->inventario.activo;
-    sTitem *arma = &armas[*activo];
+    sTitem *arma = &armas[jugador->arma_actv];
     int dano = 0;
+
     if (arma->carga > 0)
     {
         dano = arma->ataque + GetRandomValue(10, 15);
-        arma->carga -= 1;
+        if (jugador->arma_actv != CUCHILLO)
+        {
+            arma->carga -= 1;
+        }
     }
-    zombie->vida -= dano;
-}
 
-void ataque_enemigo(sTplayer *jugador, sTenemy *zombie)
+    zombie->vida -= dano;
+    if (dano > 0)
+    {
+        zombie->timerDano = 0.45f; // activa la animacion de parpadeo
+    }
+}
+//*********************************************************
+void ataque_enemigo(sTplayer *jugador, sTenemy *zombie, float *flash)
 {
     int dano;
     dano = zombie->ataque + GetRandomValue(0, 7);
     jugador->vida -= dano;
+    PlaySound(jugador->zom_hit);
+    jugador->timerDano = 0.45f; // activa parpadero
+    *flash = 0.6f;
 }
+//*********************************************************
 // modificar la funcion par que reciba los parametros correspondientes
-void batalla(Vector2 *posf, sTband *band, Color green, Texture2D flecha, sTplayer *jugador, int *activo, sTitem armas[], sTenemy zombie[], int *zombie_activo, sTpcombate pant_combate)
+void batalla(Vector2 *posf, sTband *band, Color green, Texture2D flecha, sTplayer *jugador, sTitem armas[], sTenemy zombie[],
+             int *zombie_activo, sTpcombate pant_combate, EstadoBatalla *estado, sTframesBat animaciones[])
 {
-    static int i;
-    char msj[40];
-
-    Texture2D arma_activa = armas[*activo].icono;
-    Texture2D arma_sprite = armas[*activo].sprite;
-    Texture2D zombie_actual = zombie[*zombie_activo].sprite;
-    sTenemy *enemigo = &zombie[*zombie_activo];
-
-    if (enemigo->vida > 0)
-    {
-        i = 0;
-        mov_flecha_batalla(posf, band, jugador, enemigo, armas);
-
-        if (jugador->vida <= 0)
-        {
-            jugador->vida = 25;
-            band->main = 4;
-            band->batalla = 0;
-            band->pausa = 0;
-            jugador->pos.x = GetScreenWidth() / 2.0f;
-            jugador->pos.y = GetScreenHeight() / 2.0f;
-        }
-    }
-    else
-    {
-        // El enemigo ya murió: solo avanzamos los mensajes con ENTER
-        if (IsKeyPressed(KEY_ENTER))
-        {
-            i++;
-            if (i > 3)
-            {
-                zombie[*zombie_activo].status = 0;
-                jugador->pos.x = GetScreenWidth() / 2.0f;
-                jugador->pos.y = GetScreenHeight() / 2.0f;
-                band->batalla = 0;
-                jugador->dinero += 5;
-                i = 0;
-            }
-        }
-    }
-
+    static int i = 0;
+    int anim_arma, accion;
+    static float flash = 0.0f;
+    static float timerContraataque = 0.0f;
     float anchoFlecha = (float)GetScreenWidth() * 0.03f;
     float altoFlecha = (float)GetScreenHeight() * 0.06f;
-    ////////////////falta descargar texturas
+    float dt = GetFrameTime();
+    char msj[40];
+
+    sTenemy *enemigo = &zombie[*zombie_activo];
+    Texture2D arma_activa = armas[jugador->arma_actv].icono;
+    Texture2D arma_sprite = armas[jugador->arma_actv].sprite;
+    Texture2D zombie_actual = enemigo->sprite;
+    anim_arma = armas[jugador->arma_actv].animacion_b_indice;
+
+    // --- RECTÁNGULOS DE DESTINO Y ORIGEN ---
+    // Pantalla de combate
+    Rectangle sourceBackground = {0.0f, 0.0f, (float)pant_combate.fondo.width, (float)pant_combate.fondo.height};
+    Rectangle destBackground = {0.0f, 0.0f, (float)GetScreenWidth(), (float)GetScreenHeight()};
+
+    // Barra de menu
+    Rectangle sourceMenu = {0.0f, 0.0f, (float)pant_combate.menu.width, (float)pant_combate.menu.height};
+    Rectangle destMenu = {0.0f, ((float)GetScreenHeight() * 0.7f), (float)GetScreenWidth(), (float)pant_combate.menu.height * 10.0f};
+
+    // Arma o Item Activo
+    Rectangle sourceItem = {0.0f, 0.0f, (float)arma_activa.width, (float)arma_activa.height};
+    Rectangle destItem = {100.0f, 785.0f, 256.0f, 256.0f};
+
+    // Sprite de arma
+    Rectangle sourceSprite = {0.0f, 0.0f, (float)arma_sprite.width, (float)arma_sprite.height};
+    Rectangle destSprite = {300.0f, 340.0f, 512.0f, 512.0f};
+
+    // Sprite de enemigo con ajuste del jefe final
+    Rectangle sourceEnemy = {0.0f, 0.0f, (float)zombie_actual.width, (float)zombie_actual.height};
+    Rectangle destEnemy = {1375.0f, 80.0f, ((float)zombie_actual.width * 7.5f), ((float)zombie_actual.height * 7.5f)};
+    if (*zombie_activo == 6)
+    {
+        destEnemy.x = 1100.0f;
+    }
+
+    // Barra de vida del zombie
+    float posXBarra = destEnemy.x + (destEnemy.width / 2.0f) - 160.0f;
+    float posYBarra = destEnemy.y - 80.0f;
+    float porcentajeVida = (float)enemigo->vida / (float)enemigo->vida_max;
+    if (porcentajeVida < 0.0f)
+    {
+        porcentajeVida = 0.0f;
+    }
+
+    Rectangle sourceBarra = {0.0f, 0.0f, (float)jugador->barra.width, (float)jugador->barra.height};
+    Rectangle destinBarra = {posXBarra, posYBarra, (float)jugador->barra.width * 3.0f, (float)jugador->barra.height * 3.0f};
+    Rectangle ini = {0.0f, 0.0f, (float)jugador->relleno.width, (float)jugador->relleno.height};
+    Rectangle fin = {posXBarra + 96.2f, posYBarra, ((float)jugador->relleno.width * 3.0f) * porcentajeVida, (float)jugador->relleno.height * 3.0f};
+
+    Rectangle sourceBlock = {0.0f, 0.0f, (float)pant_combate.bloque.width, (float)pant_combate.bloque.height};
+    Rectangle destBlock = {840.0f, 820.0f, 330.0f, 180.0f};
+    Rectangle destinMsjBlock = {GetScreenWidth() * 0.625f, GetScreenHeight() * 0.70f, 715.0f, 320.0f};
+
+    Rectangle rectJugador = {250.0f, 340.0f, 512.0f, 512.0f};
+    Rectangle rectEnemigo = {1150.0f, 80.0f, 512.0f, 512.0f};
+
+    // --- EFECTOS VISUALES ---
+    Vector2 bgOrigin = {0.0f, 0.0f};
+    Vector2 bgz = {-100.0f, 200.0f};
+    Color colorJugador = WHITE;
+    Color colorEnemigo = WHITE;
+
+    if (jugador->timerAtaque > 0.0f)
+    {
+        jugador->timerAtaque -= dt;
+        destSprite.x += 45.0f;
+        destSprite.y -= 30.0f;
+    }
+    if (jugador->timerDano > 0.0f)
+    {
+        jugador->timerDano -= dt;
+        if ((int)(jugador->timerDano * 20.0f) % 2 == 0)
+        {
+            colorJugador = RED;
+        }
+        destSprite.x += (float)GetRandomValue(-10, 10);
+        destSprite.y += (float)GetRandomValue(-6, 6);
+    }
+
+    if (enemigo->timerDano > 0.0f)
+    {
+        enemigo->timerDano -= dt;
+        if ((int)(enemigo->timerDano * 20.0f) % 2 == 0)
+            colorEnemigo = RED;
+        destEnemy.x += (float)GetRandomValue(-10, 10);
+        destEnemy.y += (float)GetRandomValue(-6, 6);
+    }
 
     // Inicia el dibujado
     BeginDrawing();
     ClearBackground(green);
 
-    Rectangle sourceflecha = {0.0f, 0.0f, (float)flecha.width, (float)flecha.height};
-    Rectangle destflecha = {posf->x, posf->y, anchoFlecha, altoFlecha};
-
-    Rectangle sourceBackground = {0.0f, 0.0f, (float)pant_combate.fondo.width, (float)pant_combate.fondo.height};
-    Rectangle destBackground = {0.0f, 0.0f, (float)GetScreenWidth(), (float)GetScreenHeight()};
-
-    Rectangle sourceMenu = {0.0f, 0.0f, (float)pant_combate.menu.width, (float)pant_combate.menu.height};
-    Rectangle destMenu = {0.0f, ((float)GetScreenHeight() * 0.7f), (float)GetScreenWidth(), (float)pant_combate.menu.height * 10.0f};
-
-    Rectangle sourceItem = {0.0f, 0.0f, (float)arma_activa.width, (float)arma_activa.height};
-    Rectangle destItem = {100.0f, 785.0f, 256.0f, 256.0f};
-
-    Rectangle sourceSprite = {0.0f, 0.0f, (float)arma_sprite.width, (float)arma_sprite.height};
-    Rectangle destSprite = {300.0f, 340.0f, 512.0f, 512.0f};
-
-    Rectangle sourceEnemy = {0.0f, 0.0f, (float)zombie_actual.width, (float)zombie_actual.height};
-    Rectangle destEnemy = {1375.0f, 80.0f, ((float)zombie_actual.width * 7.5f), ((float)zombie_actual.height * 7.5f)};
-
-    Rectangle sourceBlock = {0.0f, 0.0f, (float)pant_combate.bloque.width, (float)pant_combate.bloque.height};
-    Rectangle destBlock = {840.0f, 820.0f, 330.0f, 180.0f};
-    Rectangle destinMsjBlock = {GetScreenWidth() * 0.625f, GetScreenHeight() * 0.70f, 715.0f, 320.0f};
-    // Rectangle destBlock_player = {1100.0f, 460.0f, 512.0f, 256.0f};
-
-    Vector2 bgOrigin = {0.0f, 0.0f};
     DrawTexturePro(pant_combate.fondo, sourceBackground, destBackground, bgOrigin, 0.0f, WHITE);
-    DrawTexturePro(arma_sprite, sourceSprite, destSprite, bgOrigin, 0.0f, WHITE);
+    DrawTexturePro(arma_sprite, sourceSprite, destSprite, bgOrigin, 0.0f, colorJugador);
     DrawTexturePro(pant_combate.menu, sourceMenu, destMenu, bgOrigin, 0.0f, WHITE);
     DrawTexturePro(arma_activa, sourceItem, destItem, bgOrigin, 0.0f, WHITE);
-    
+
     DrawTexturePro(pant_combate.bloque, sourceBlock, destBlock, bgOrigin, 0.0f, WHITE);
     DrawTexturePro(pant_combate.bloque, sourceBlock, destinMsjBlock, bgOrigin, 0.0f, WHITE);
-    // DrawTexturePro(pant_combate.bloque, sourceBlock, destBlock_player, bgOrigin, 0.0f, WHITE);
-    //  DrawTexturePro(pant_combate.bloque, sourceBlock, destBlock_enemy, bgOrigin, 0.0f, WHITE);
 
-    DrawTexturePro(flecha, sourceflecha, destflecha, bgOrigin, 0.0f, WHITE);
-    // DrawText(TextFormat("VIDA: %.2f", (float)enemigo->vida), 200, 100, 40, RED);
-    // DrawText(TextFormat("VIDA: %.2f", (float)enemigo->vida), 1135, 550, 40, RED);
+    DrawTexturePro(jugador->barra, sourceBarra, destinBarra, bgOrigin, 0.0f, WHITE);
+
     DrawText("Inventario", 500, 900, 40, GREEN);
-    DrawText(TextFormat("Escapar", NULL), 880, 900, 40, GREEN);
-
-    Vector2 bgz = {-100.0f, 200.0f};
+    DrawText("Escapar", 880, 900, 40, GREEN);
 
     if (enemigo->vida <= 0)
     {
-        DrawTexturePro(zombie_actual, sourceEnemy, destEnemy, bgz, 90.0f, WHITE);
+        DrawTexturePro(zombie_actual, sourceEnemy, destEnemy, bgz, 90.0f, colorEnemigo);
+    }
+    else
+    {
+        DrawTexturePro(zombie_actual, sourceEnemy, destEnemy, bgOrigin, 0.0f, colorEnemigo);
+        DrawTexturePro(jugador->relleno, ini, fin, bgOrigin, 0.0f, WHITE);
+    }
+
+    switch (*estado)
+    {
+    case BATALLA_MENU:
+    {
+        i = 0;
+        timerContraataque = 0.0f;
+        accion = mov_flecha_batalla(posf, band);
+
+        // Flecha de menu de opciones
+        Rectangle sourceflecha = {0.0f, 0.0f, (float)flecha.width, (float)flecha.height};
+        Rectangle destflecha = {posf->x, posf->y, anchoFlecha, altoFlecha};
+        // Solo dibujar la flecha si es el turno del jugador y el enemigo sigue vivo
+        DrawTexturePro(flecha, sourceflecha, destflecha, bgOrigin, 0.0f, WHITE);
+
+        if (accion == 1) // Atacar
+        {
+            jugador->timerAtaque = 0.25f;
+            an_batalla(&animaciones[anim_arma]);
+            *estado = BATALLA_ANIM_JUGADOR;
+        }
+        else
+        {
+            if (accion == 2) // Inventario
+            {
+                // Pendiente: abrir inventario en combate
+            }
+            else // Escapar
+            {
+                if (accion == 3)
+                {
+                    *estado = BATALLA_MENU;
+                    band->batalla = 0;
+                    flash = 0.0f;
+                    enemigo->pos.x = GetScreenWidth() / 2.0f;
+                    enemigo->pos.y = GetScreenHeight() / 4.0f;
+                }
+            }
+        }
+        break;
+    }
+    case BATALLA_ANIM_JUGADOR:
+    {
+        if (reproducir_animacion(&animaciones[anim_arma], rectEnemigo))
+        {
+            ataque_jugador(jugador, enemigo, armas);
+
+            if (enemigo->vida <= 0)
+            {
+                i = 0;
+                *estado = BATALLA_VICTORIA;
+            }
+            else
+            {
+                timerContraataque = 0.0f;
+                *estado = BATALLA_ANIM_ENEMIGO;
+            }
+        }
+        break;
+    }
+    case BATALLA_ANIM_ENEMIGO:
+    {
+        if (timerContraataque < 0.6f)
+        {
+            timerContraataque += dt;
+            if (timerContraataque >= 0.6f)
+            {
+                an_batalla(&animaciones[2]); // Arranca la animación del zarpazo/mordida
+            }
+        }
+        else
+        {
+            if (reproducir_animacion(&animaciones[2], rectJugador))
+            {
+                ataque_enemigo(jugador, enemigo, &flash);
+                timerContraataque = 0.0f;
+
+                if (jugador->vida <= 0)
+                {
+                    jugador->vida = jugador->vida_max;
+                    jugador->timerDano = 0.0f;
+                    jugador->timerAtaque = 0.0f;
+                    flash = 0.0f;
+                    band->main = 4;    // Pantalla Game Over
+                    band->batalla = 0; // Fin de batalla
+                    band->pausa = 0;   // Sin pausa
+                    jugador->pos.x = GetScreenWidth() / 2.0f;
+                    jugador->pos.y = GetScreenHeight() / 2.0f;
+                    *estado = BATALLA_MENU;
+                }
+                else
+                {
+                    *estado = BATALLA_MENU;
+                }
+            }
+        }
+        break;
+    }
+    case BATALLA_VICTORIA:
+    {
+        if (IsKeyPressed(KEY_ENTER))
+        {
+            i++;
+            if (i > 3)
+            {
+                enemigo->status = 0;
+                enemigo->timerDano = 0.0f;
+                flash = 0.0f;
+                // jugador->pos.x = GetScreenWidth() / 2.0f;
+                // jugador->pos.y = GetScreenHeight() / 2.0f;
+                band->batalla = 0;
+                jugador->dinero += 5;
+                i = 0;
+                *estado = BATALLA_MENU;
+            }
+        }
+
         if (i >= 0)
         {
-            DrawText("Derrotaste a tu enemigo.", GetScreenWidth() * 0.65, GetScreenHeight() * 0.75, 35, WHITE);
+            DrawText("Derrotaste a tu enemigo.", GetScreenWidth() * 0.65f, GetScreenHeight() * 0.75f, 35, WHITE);
             if (i >= 1)
             {
                 sprintf(msj, "Obtienes %d monedas.", 5);
-                DrawText(msj, GetScreenWidth() * 0.65, GetScreenHeight() * 0.80, 35, GOLD);
+                DrawText(msj, GetScreenWidth() * 0.65f, GetScreenHeight() * 0.80f, 35, GOLD);
                 if (i >= 2)
                 {
                     sprintf(msj, "Obtienes %d puntos de experiencia.", 25);
-                    DrawText(msj, GetScreenWidth() * 0.65, GetScreenHeight() * 0.85, 35, SKYBLUE);
+                    DrawText(msj, GetScreenWidth() * 0.65f, GetScreenHeight() * 0.85f, 35, SKYBLUE);
                     if (i >= 3)
                     {
-                        DrawText("Presione ENTER para continuar.", GetScreenWidth() * 0.65, GetScreenHeight() * 0.9, 35, GREEN);
+                        DrawText("Presione ENTER para continuar.", GetScreenWidth() * 0.65f, GetScreenHeight() * 0.90f, 35, GREEN);
                     }
                 }
             }
         }
+        break;
     }
-    else
+    }
+
+    // Flash al recibir daño
+    if (flash > 0.0f)
     {
-        DrawTexturePro(zombie_actual, sourceEnemy, destEnemy, bgOrigin, 0.0f, WHITE);
+        DrawRectangle(0, 0, GetScreenWidth(), GetScreenHeight(), Fade(RED, flash));
+        flash -= dt * 1.2f;
+        if (flash < 0.0f)
+        {
+            flash = 0.0f;
+        }
     }
 }
 
@@ -681,6 +865,8 @@ void mov_zombie_colision(sTenemy *zombie, float velocidad, Rectangle paredes[], 
     }
 }
 //*********************************************************
+// Funciones para animacion
+//*********************************************************
 void animacion(sTframes *z)
 {
     z->timer += GetFrameTime();
@@ -701,6 +887,45 @@ void animacion(sTframes *z)
     }
 }
 //*********************************************************
+void an_batalla(sTframesBat *anim)
+{
+    anim->frameActual = 0;
+    anim->timer = 0.0f;
+    anim->activo = true;
+}
+//*********************************************************
+bool reproducir_animacion(sTframesBat *anim, Rectangle destino)
+{
+    if (!anim->activo)
+    {
+        return true;
+    }
+
+    anim->timer += GetFrameTime();
+    if (anim->timer >= anim->tiempoXframe)
+    {
+        anim->timer = 0.0f;
+        anim->frameActual++;
+
+        if (anim->frameActual >= anim->totalFrames)
+        {
+            anim->activo = false;
+            return true;
+        }
+    }
+
+    float anchoFrame = (float)anim->sheet.width / anim->totalFrames;
+    Rectangle origen = {
+        anim->frameActual * anchoFrame,
+        0.0f,
+        anchoFrame,
+        (float)anim->sheet.height
+    };
+
+    DrawTexturePro(anim->sheet, origen, destino, (Vector2){0, 0}, 0.0f, WHITE);
+    return false;
+}
+//*********************************************************
 // Funciones para niveles
 //*********************************************************
 int nivel_general(sTband *band, sTplayer *jugador, Color green, sTmapa map, sTenemy zombie[], int *zom)
@@ -715,7 +940,7 @@ int nivel_general(sTband *band, sTplayer *jugador, Color green, sTmapa map, sTen
     {
         mov_jugador_colision(&(jugador->pos), map.paredes, map.mParedes);
 
-        for (int i = 0; i < 12; i++)
+        for (int i = 0; i < 6; i++)
         {
             mov_zombie_colision(&zombie[i], 1.0f, map.paredes, map.mParedes);
         }
@@ -740,7 +965,7 @@ int nivel_general(sTband *band, sTplayer *jugador, Color green, sTmapa map, sTen
     DrawTexturePro(jugador->player, sourceRec, destRec, origen, 0.0f, WHITE);
 
     // 2. Se dibujan los zombis encima del fondo
-    for (int j = 0; j < 12; j++)
+    for (int j = 0; j < 6; j++)
     {
         if (zombie[j].status)
         {
@@ -770,6 +995,8 @@ int nivel_general(sTband *band, sTplayer *jugador, Color green, sTmapa map, sTen
         band->nivel += 1;
         band->refugio = 1;
         jugador->pos.y = h * 0.80f; // Aparece en la parte de abajo del refugio
+        PlaySound(jugador->refug);
+        DrawRectangle(0, 0, (int)w, (int)h, Fade(RED, 0.6f));
     }
     else
     {
@@ -780,7 +1007,6 @@ int nivel_general(sTband *band, sTplayer *jugador, Color green, sTmapa map, sTen
             {
                 jugador->pos.y = h * 0.06f;
                 band->refugio = 1;
-                // band->nivel -= 1;
             }
         }
         else
@@ -799,21 +1025,6 @@ int nivel_general(sTband *band, sTplayer *jugador, Color green, sTmapa map, sTen
                 }
             }
         }
-    }
-
-    DrawText("[ ARMA ACTIVA ]", w * 0.85, 60, 30, WHITE);
-    DrawText("MENU: [TAB]", w * 0.9, 100, 30, WHITE);
-    DrawText(TextFormat("NIVEL %d", band->nivel), w * 0.89, 10, 50, WHITE);
-    DrawText("MISION: ENCONTRAR PRIMER ARMA", 30, h * 0.95, 30, WHITE);
-
-    // --- MODO DEPURACIÓN: Borra este bloque cuando ya estén calibradas ---
-    for (int i = 0; i < 4; i++)
-    {
-        DrawRectangleLinesEx(map.paredes[i], 3.0f, RED);
-    }
-    for (int i = 0; i < 4; i++)
-    {
-        DrawRectangleLinesEx(map.salidas[i], 3.0f, GREEN);
     }
     return 0;
 }
