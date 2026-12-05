@@ -372,11 +372,11 @@ void mov_flechita(Vector2 *posf, sTband *band)
         {
             if (band->menu == 2)
             {
-                band->main = 6;
+                band->main = 6; // Salir de juego
             }
             else
             {
-                band->main = 3;
+                band->main = 3; // Creditos
             }
         }
     }
