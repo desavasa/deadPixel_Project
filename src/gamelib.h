@@ -93,6 +93,16 @@ typedef struct _sonidos
     Music refugio_m;
 } sTsnd;
 
+typedef struct _ajustes
+{
+    float volumen;
+    float brill;
+    int opc;
+    Texture2D ajustes;
+    Texture2D vol;
+    Texture2D brillo;
+} sTajuste;
+
 typedef struct _pantalla_combate
 {
     Texture2D fondo;
@@ -135,19 +145,24 @@ typedef struct _enemy
     Vector2 dir;
     Texture2D sprite;
     Texture2D zom;
+    Texture2D muerto;
     sTframes anim;
 } sTenemy;
 
 typedef struct _mapa
 {
+    int mParedes;
+    int mSalidas;
+    int destSalida[4];
     Texture2D fondo;
     Texture2D menu_int;
     Texture2D flecha;
+    Texture2D camion;
+    Texture2D carro;
+    Texture2D grieta;
     Rectangle paredes[4];
-    int mParedes;
     Rectangle salidas[4];
-    int mSalidas;
-    int destSalida[4];
+
 } sTmapa;
 
 // PROTOTIPOS
@@ -422,7 +437,7 @@ void ataque_jugador(sTplayer *jugador, sTenemy *zombie, sTitem armas[])
     if (arma->carga > 0)
     {
         dano = arma->ataque + GetRandomValue(10, 15);
-        if (jugador->arma_actv != CUCHILLO)
+        if (jugador->arma_actv > 1)
         {
             arma->carga -= 1;
         }
@@ -461,7 +476,6 @@ void batalla(Vector2 *posf, sTband *band, Color green, Texture2D flecha, sTplaye
     sTenemy *enemigo = &zombie[*zombie_activo];
     Texture2D arma_activa = armas[jugador->arma_actv].icono;
     Texture2D arma_sprite = armas[jugador->arma_actv].sprite;
-    Texture2D zombie_actual = enemigo->sprite;
     anim_arma = armas[jugador->arma_actv].animacion_b_indice;
 
     // --- RECTÁNGULOS DE DESTINO Y ORIGEN ---
@@ -482,8 +496,8 @@ void batalla(Vector2 *posf, sTband *band, Color green, Texture2D flecha, sTplaye
     Rectangle destSprite = {300.0f, 340.0f, 512.0f, 512.0f};
 
     // Sprite de enemigo con ajuste del jefe final
-    Rectangle sourceEnemy = {0.0f, 0.0f, (float)zombie_actual.width, (float)zombie_actual.height};
-    Rectangle destEnemy = {1375.0f, 80.0f, ((float)zombie_actual.width * 7.5f), ((float)zombie_actual.height * 7.5f)};
+    Rectangle sourceEnemy = {0.0f, 0.0f, (float)enemigo->sprite.width, (float)enemigo->sprite.height};
+    Rectangle destEnemy = {1375.0f, 80.0f, ((float)enemigo->sprite.width * 7.5f), ((float)enemigo->sprite.height * 7.5f)};
     if (*zombie_activo == 6)
     {
         destEnemy.x = 1100.0f;
@@ -561,11 +575,11 @@ void batalla(Vector2 *posf, sTband *band, Color green, Texture2D flecha, sTplaye
 
     if (enemigo->vida <= 0)
     {
-        DrawTexturePro(zombie_actual, sourceEnemy, destEnemy, bgz, 90.0f, colorEnemigo);
+        DrawTexturePro(enemigo->muerto, sourceEnemy, destEnemy, bgz, 90.0f, colorEnemigo);
     }
     else
     {
-        DrawTexturePro(zombie_actual, sourceEnemy, destEnemy, bgOrigin, 0.0f, colorEnemigo);
+        DrawTexturePro(enemigo->sprite, sourceEnemy, destEnemy, bgOrigin, 0.0f, colorEnemigo);
         DrawTexturePro(jugador->relleno, ini, fin, bgOrigin, 0.0f, WHITE);
     }
 
@@ -593,7 +607,7 @@ void batalla(Vector2 *posf, sTband *band, Color green, Texture2D flecha, sTplaye
         {
             if (accion == 2) // Inventario
             {
-                // Pendiente: abrir inventario en combate
+                band->inv = 1;
             }
             else // Escapar
             {
@@ -919,8 +933,7 @@ bool reproducir_animacion(sTframesBat *anim, Rectangle destino)
         anim->frameActual * anchoFrame,
         0.0f,
         anchoFrame,
-        (float)anim->sheet.height
-    };
+        (float)anim->sheet.height};
 
     DrawTexturePro(anim->sheet, origen, destino, (Vector2){0, 0}, 0.0f, WHITE);
     return false;
@@ -938,22 +951,26 @@ int nivel_general(sTband *band, sTplayer *jugador, Color green, sTmapa map, sTen
     // =========================================================
     if (!band->pausa)
     {
-        mov_jugador_colision(&(jugador->pos), map.paredes, map.mParedes);
-
-        for (int i = 0; i < 6; i++)
+        if (!band->inv)
         {
-            mov_zombie_colision(&zombie[i], 1.0f, map.paredes, map.mParedes);
+            mov_jugador_colision(&(jugador->pos), map.paredes, map.mParedes);
+
+            for (int i = 0; i < 6; i++)
+            {
+                mov_zombie_colision(&zombie[i], 1.0f, map.paredes, map.mParedes);
+            }
         }
     }
 
     // Dibujado
-    BeginDrawing();
-    ClearBackground(green);
-
-    Rectangle sourceRec = {0.0f, 0.0f, (float)jugador->player.width, (float)jugador->player.height};
+    Rectangle izq = {0.0f, 0.0f, (float)map.carro.width, (float)map.carro.height};                    // Izquierda sprite
+    Rectangle der = {0.0f, 0.0f, (float)map.grieta.width, (float)map.grieta.height};             // Derecha sprite
+    Rectangle destIzq = {0.0f, h * 0.388f, (float)map.carro.width * 4, (float)map.carro.height * 4};        // Izquierda sprite
+    Rectangle destDer = {w * 0.85f, h * 0.385f, (float)map.grieta.width * 3, (float)map.grieta.height * 3}; // Derecha sprite
 
     float nuevoAncho = 50.0f;
     float nuevoAlto = 80.0f;
+    Rectangle sourceRec = {0.0f, 0.0f, (float)jugador->player.width, (float)jugador->player.height};
     Rectangle destRec = {jugador->pos.x, jugador->pos.y, nuevoAncho, nuevoAlto};
 
     Rectangle sourceBackground = {0.0f, 0.0f, (float)map.fondo.width, (float)map.fondo.height};
@@ -963,6 +980,8 @@ int nivel_general(sTband *band, sTplayer *jugador, Color green, sTmapa map, sTen
     // 1. PRIMERO se dibujan el fondo y el jugador
     DrawTexturePro(map.fondo, sourceBackground, destBackground, origen, 0.0f, WHITE);
     DrawTexturePro(jugador->player, sourceRec, destRec, origen, 0.0f, WHITE);
+    DrawTexturePro(map.grieta, der, destDer, origen, 0.0f, WHITE);
+    DrawTexturePro(map.carro, izq, destIzq, origen, 0.0f, WHITE);
 
     // 2. Se dibujan los zombis encima del fondo
     for (int j = 0; j < 6; j++)
@@ -996,7 +1015,6 @@ int nivel_general(sTband *band, sTplayer *jugador, Color green, sTmapa map, sTen
         band->refugio = 1;
         jugador->pos.y = h * 0.80f; // Aparece en la parte de abajo del refugio
         PlaySound(jugador->refug);
-        DrawRectangle(0, 0, (int)w, (int)h, Fade(RED, 0.6f));
     }
     else
     {
