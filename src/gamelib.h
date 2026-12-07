@@ -9,6 +9,7 @@
 
 #include <raylib.h>
 #include <stdio.h>
+#include <stdlib.h>
 
 // structs y enums
 typedef enum objetos
@@ -119,6 +120,8 @@ typedef struct _player
     int exp;
     int arma_actv;
     int dinero;
+    int progreso;
+    int niveles[5];
     float timerDano;
     float timerAtaque;
     int mochila[16];
@@ -171,6 +174,30 @@ typedef struct _mapa
     Rectangle salidas[4];
 
 } sTmapa;
+
+typedef struct _guardado
+{
+    int vida_max;
+    int vida;
+    int nivelP;
+    int exp;
+    int arma_actv;
+    int dinero;
+    int progreso;
+    int niveles[5];
+    int mochila[16];
+    int cofre[24]; // sTplayer jugador
+    float volumen;
+    float brill; // sTajuste ajustes
+    int main;
+    int nivel;
+    int refugio;
+    int batalla;
+    int menu;
+    int inv;
+    int pausa;
+    int obst[5]; //sTband band
+} sTguard;
 
 // PROTOTIPOS
 // Búsqueda
@@ -394,9 +421,17 @@ void mov_flechita(Vector2 *posf, sTband *band)
     {
         if (band->menu == 1)
         {
+            if(band->nivel == 0)
+            {
+                band->main = 1;
+            }
+            else
+            {
+                band->main = 2;
+            }
+
             band->refugio = 0; // Por si regresaste al menú estando dentro del refugio
             band->batalla = 0; // Por si regresaste estando en batalla
-            band->main = 1;
             band->pausa = 0;
         }
         else
@@ -1223,7 +1258,6 @@ int nivel_general(sTband *band, sTplayer *jugador, Color green, sTmapa map, sTen
         if (CheckCollisionRecs(destRec, map.obstc[1]))
         {
             jugador->arma_actv = 0;
-            jugador->mochila[0] = CUCH;
             map.msbloq = 3;
             band->obst[1] = 0;
         }

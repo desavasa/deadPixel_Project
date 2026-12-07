@@ -5,6 +5,9 @@
 #include "gamelib.h"
 
 // Prototipos
+void inicio(sTband *band, int textoActual, float transicion, Texture2D historia[]);
+void pasarDatos(sTband *band, sTplayer *jugador, sTajuste *ajustes, sTguard datos);
+void guardarDatos(sTband band, sTplayer jugador, sTajuste ajustes, sTguard *datos);
 void menu_principal(Vector2 *posf, sTband *band, Color green, Texture2D flecha, Texture2D background);
 void creditos(int textoActual, float *duracion, float transicion);
 void menu_ajustes(sTajuste *ajustes, int *pausa);
@@ -74,6 +77,7 @@ int main()
     // -> iniciar con 1450x y 730y, -> salir 1600x y 845y, -> creditos 1520x y 948y
     jugador.pos.x = 1450.0f;
     jugador.pos.y = 730.0f;
+    jugador.progreso = 0;
     Color green = {20, 160, 133, 255};
     Vector2 posf;
 
@@ -147,6 +151,11 @@ int main()
     obst[2] = LoadTexture("sprites/piedras.png");
     obst[3] = LoadTexture("sprites/PIEDRA.png");
     obst[4] = LoadTexture("sprites/moneda.png");
+
+    Texture historia[3];
+    historia[0] = LoadTexture("sprites/ahis1.png");
+    historia[1] = LoadTexture("sprites/ahis2.png");
+    historia[2] = LoadTexture("sprites/ahis3.png");
 
     SetSoundVolume(jugador.zom_hit, 0.8f);
     SetSoundVolume(jugador.refug, 0.8f);
@@ -379,6 +388,7 @@ int main()
     for (int r = 0; r < 5; r++)
     {
         band.obst[r] = 1;
+        jugador.niveles[r] = 0;
     }
     for (int n = 0; n < 16; n++)
     {
@@ -409,7 +419,7 @@ int main()
     DrawText("No", (int)w * 0.625, (int)h * 0.55, 150, WHITE);*/
 
     band.main = 0;
-    band.nivel = 1;
+    band.nivel = 0;
 
     // Loop principal
     while (!WindowShouldClose() && band.main != 6)
@@ -430,257 +440,384 @@ int main()
         }
         else
         {
-            if (band.main == 3) // Creditos
+            if (band.main == 1)
             {
-                if (IsKeyPressed(KEY_TAB))
-                {
-                    band.main = 0;
-                }
+                FILE *arch1, *arch2;
+                sTguard datos1, datos2;
+                datos1.nivel = 0;
+                datos2.nivel = 0;
 
-                PauseMusicStream(snd.zom_corre);
-                PauseMusicStream(snd.refugio_m);
-                PauseMusicStream(snd.menu);
-                reloj += GetFrameTime();
-                transicion = 1.0f;
+                // DIBUJO CUADRO DE FONDO y PARA TEXTOS
+                Rectangle sourceBlock = {0.0f, 0.0f, (float)pant_combate.bloque.width, (float)pant_combate.bloque.height};
+                Rectangle destBlock1 = {w * 0.200f, h * 0.45f, 450.0f, 350.0f};
+                Rectangle destBlock2 = {w * 0.550f, h * 0.45f, 450.0f, 350.0f};
 
-                // Si el reloj ya llegó a 1.5 segundos
-                if (reloj >= duracion)
-                {
-                    reloj = 0.0f;  // Reiniciamos el reloj a cero
-                    textoActual++; // Pasamos al siguiente texto (de 1 a 2, o de 2 a 3, ...)
-                }
+                DrawTexturePro(credits, (Rectangle){0, 0, (float)credits.width, (float)credits.height},
+                               (Rectangle){0, 0, w, h}, (Vector2){0, 0}, 0.0f, WHITE);
+                DrawTexturePro(pant_combate.bloque, sourceBlock, destBlock1, (Vector2){0.0f, 0.0f}, 0.0f, WHITE);
+                DrawTexturePro(pant_combate.bloque, sourceBlock, destBlock2, (Vector2){0.0f, 0.0f}, 0.0f, WHITE);
 
-                if (reloj < tiempoFade)
+                // Chequeo de archivos
+                DrawText("Seleccione la partida a cargar:", (int)w * 0.15, (int)h * 0.15, 70, WHITE);
+
+                arch1 = fopen("partida1", "rb");
+                if (arch1)
                 {
-                    // FASE DE ENTRADA (0.0s a 0.4s): va subiendo de 0.0 a 1.0
-                    transicion = reloj / tiempoFade;
+                    fread(&datos1, sizeof(sTguard), 1, arch1);
+                    DrawText(TextFormat("Nivel: %d\nVida: %d\nMonedas: %d\nProgreso: %d%", datos1.nivel, datos1.vida, datos1.dinero, datos1.progreso), (int)w * 0.219, (int)h * 0.52, 50, WHITE);
+                    fclose(arch1);
                 }
                 else
                 {
-                    if (reloj > (duracion - tiempoFade))
+                    DrawText(" Nueva\nPartida", (int)w * 0.219, (int)h * 0.52, 100, WHITE);
+                }
+
+                arch2 = fopen("partida2", "rb");
+                if (arch2)
+                {
+                    fread(&datos2, sizeof(sTguard), 1, arch2);
+                    DrawText(TextFormat("Nivel: %d\nVida: %d\nMonedas: %d\nProgreso: %d%", datos2.nivel, datos2.vida, datos2.dinero, datos2.progreso), (int)w * 0.570, (int)h * 0.52, 50, WHITE);
+                    fclose(arch2);
+                }
+                else
+                {
+                    DrawText(" Nueva\nPartida", (int)w * 0.570, (int)h * 0.52, 100, WHITE);
+                }
+                DrawText("Presione (<-) o (->)", (int)w * 0.15, (int)h * 0.80, 70, WHITE);
+
+                if (IsKeyPressed(KEY_LEFT))
+                {
+                    if (datos1.nivel != 0)
                     {
-                        // FASE DE SALIDA (1.1s a 1.5s): va bajando de 1.0 a 0.0
-                        tiempoQueFalta = duracion - reloj;
-                        transicion = tiempoQueFalta / tiempoFade;
+                        pasarDatos(&band, &jugador, &ajustes, datos1);
+                        SetMasterVolume(ajustes.volumen);
+                    }
+                    else
+                    {
+                        band.main = 5;
                     }
                 }
-                DrawTexturePro(credits, (Rectangle){0, 0, (float)credits.width, (float)credits.height},
-                               (Rectangle){0, 0, w, h}, (Vector2){0, 0}, 0.0f, WHITE);
-                creditos(textoActual, &duracion, transicion);
+                else
+                {
+                    if (IsKeyPressed(KEY_RIGHT))
+                    {
+                        if (datos2.nivel != 0)
+                        {
+                            pasarDatos(&band, &jugador, &ajustes, datos2);
+                            SetMasterVolume(ajustes.volumen);
+                        }
+                        else
+                        {
+                            band.main = 5;
+                        }
+                    }
+                }
             }
             else
             {
-                if (band.main == 4)
+                if (band.main == 5)
                 {
-                    // --- ESTADO: GAME OVER ---
-                    PauseMusicStream(snd.zom_corre);
-                    PauseMusicStream(snd.refugio_m);
+                    reloj += GetFrameTime();
+                    transicion = 1.0f;
 
-                    // PRIMERO SE DIBUJA EL FONDO
-                    DrawTexturePro(map.fondo, (Rectangle){0, 0, (float)map.fondo.width, (float)map.fondo.height},
-                                   (Rectangle){0, 0, w, h}, (Vector2){0, 0}, 0.0f, WHITE);
-
-                    // CAPA ROJA SEMITRANSPARENTE
-                    DrawRectangle(0, 0, (int)w, (int)h, Fade(RED, 0.6f));
-                    DrawText("GAME OVER", (int)(w * 0.28f), (int)(h * 0.38f), 150, BLACK);
-                    DrawText("PRESIONE ENTER PARA CONTINUAR", (int)(w * 0.115f), (int)(h * 0.75f), 80, BLACK);
-
-                    if (IsKeyPressed(KEY_ENTER))
+                    // Si el reloj ya llegó a 1.5 segundos
+                    if (reloj >= duracion)
                     {
-                        band.main = 0;
-                        band.nivel = 1; // SE REINICIA EL JUEGO
+                        reloj = 0.0f;  // Reiniciamos el reloj a cero
+                        textoActual++; // Pasamos al siguiente texto (de 1 a 2, o de 2 a 3, ...)
                     }
+
+                    if (reloj < tiempoFade)
+                    {
+                        // FASE DE ENTRADA (0.0s a 0.4s): va subiendo de 0.0 a 1.0
+                        transicion = reloj / tiempoFade;
+                    }
+                    else
+                    {
+                        if (reloj > (duracion - tiempoFade))
+                        {
+                            // FASE DE SALIDA (1.1s a 1.5s): va bajando de 1.0 a 0.0
+                            tiempoQueFalta = duracion - reloj;
+                            transicion = tiempoQueFalta / tiempoFade;
+                        }
+                    }
+                    inicio(&band, textoActual, transicion, historia);
                 }
                 else
                 {
-
-                    if (band.refugio)
+                    if (band.main == 3) // Creditos
                     {
-                        PauseMusicStream(snd.menu);
+                        if (IsKeyPressed(KEY_TAB))
+                        {
+                            band.main = 0;
+                        }
+
                         PauseMusicStream(snd.zom_corre);
-                        ResumeMusicStream(snd.refugio_m);
-                        UpdateMusicStream(snd.refugio_m);
-                        refugio(&band, &jugador, &map, green, fondoRefugio);
-                    }
-                    else
-                    {
-                        PauseMusicStream(snd.menu);
                         PauseMusicStream(snd.refugio_m);
-                        ResumeMusicStream(snd.zom_corre);
-                        UpdateMusicStream(snd.zom_corre);
-                        switch (band.nivel)
-                        {
-                        case 1:
+                        PauseMusicStream(snd.menu);
+                        reloj += GetFrameTime();
+                        transicion = 1.0f;
 
-                            if (band.batalla)
-                            {
-                                batalla(&posf, &band, green, map.flecha, &jugador, armas, zom1, &zom, pant_combate, &estado, animaciones);
-                            }
-                            else
-                            {
-                                nivel1(&band, &jugador, green, &map, zom1, &zom);
-                            }
-                            break;
-                        case 2:
-                            if (band.batalla)
-                            {
-                                batalla(&posf, &band, green, map.flecha, &jugador, armas, zom2, &zom, pant_combate, &estado, animaciones);
-                            }
-                            else
-                            {
-                                nivel2(&band, &jugador, green, map, zom2, &zom);
-                            }
-                            break;
-                        case 3:
-                            if (band.batalla)
-                            {
-                                batalla(&posf, &band, green, map.flecha, &jugador, armas, zom3, &zom, pant_combate, &estado, animaciones);
-                            }
-                            else
-                            {
-                                nivel3(&band, &jugador, green, map, zom3, &zom);
-                            }
-                            break;
-                        case 4:
-                            if (band.batalla)
-                            {
-                                batalla(&posf, &band, green, map.flecha, &jugador, armas, zom4, &zom, pant_combate, &estado, animaciones);
-                            }
-                            else
-                            {
-                                nivel4(&band, &jugador, green, map, zom4, &zom);
-                            }
-                            break;
-                        case 5:
-                            if (band.batalla)
-                            {
-                                batalla(&posf, &band, green, map.flecha, &jugador, armas, zom4, &zom, pant_combate, &estado, animaciones);
-                            }
-                            else
-                            {
-                                nivel5(&band, &jugador, green, map, zom4, &zom);
-                            }
-                            break;
-                        }
-                        if (band.batalla == 0)
+                        // Si el reloj ya llegó a 1.5 segundos
+                        if (reloj >= duracion)
                         {
-                            Rectangle lata = {0.0f, 0.0f, (float)obst[0].width, (float)obst[0].height};   // Latas
-                            Rectangle llanta = {0.0f, 0.0f, (float)obst[1].width, (float)obst[1].height}; // Llanta
-                            Rectangle Pies = {0.0f, 0.0f, (float)obst[2].width, (float)obst[2].height};   // Piedras
-                            Rectangle Pie = {0.0f, 0.0f, (float)obst[3].width, (float)obst[3].height};    // Piedra
-                            Rectangle Mon = {0.0f, 0.0f, (float)obst[4].width, (float)obst[4].height};    // Moneda
+                            reloj = 0.0f;  // Reiniciamos el reloj a cero
+                            textoActual++; // Pasamos al siguiente texto (de 1 a 2, o de 2 a 3, ...)
+                        }
 
-                            DrawTexturePro(obst[0], lata, map.obstc[0], Vector2{0.0f, 0.0f}, 0.0f, WHITE);
-                            DrawTexturePro(obst[1], llanta, map.obstc[1], Vector2{0.0f, 0.0f}, 0.0f, WHITE);
-                            DrawTexturePro(obst[2], Pies, map.obstc[2], Vector2{0.0f, 0.0f}, 0.0f, WHITE);
-                            DrawTexturePro(obst[3], Pie, map.obstc[3], Vector2{0.0f, 0.0f}, 0.0f, WHITE);
-                            DrawTexturePro(obst[4], Mon, map.obstc[4], Vector2{0.0f, 0.0f}, 0.0f, WHITE);
-                        }
-                    }
-                    DrawText(TextFormat("NIVEL %d", band.nivel), w * 0.89, 10, 50, WHITE);
-                }
-
-                if (band.inv == 1) // Acceder al inventario personal (Capacidad local)
-                {
-                    // Rectangle sBlock = {0.0f, 0.0f, (float)pant_combate.bloque.width, (float)pant_combate.bloque.height};
-                    // Rectangle dBlock = {w * 0.75f, h * 75.0f, (float)inv.width * 4, (float)inv.height * 4};
-                    // DrawTexturePro(pant_combate.bloque, sBlock, dBlock, (Vector2){0.0f, 0.0f}, 0.0f, WHITE);
-                    inventario(&jugador, &band, inv, cuadrito, &estado);
-                }
-                else
-                {
-                    if (band.inv == 2) // Acceder al inventario fijo (Capacidad global)
-                    {
-                        // Rectangle sBlock = {0.0f, 0.0f, (float)pant_combate.bloque.width, (float)pant_combate.bloque.height};
-                        // Rectangle dBlock = {w * 0.75f, h * 0.75f, (w * 0.10f), (w * 0.10f)};
-                        // DrawTexturePro(pant_combate.bloque, sBlock, dBlock, (Vector2){0.0f, 0.0f}, 0.0f, WHITE);
-                        inventario(&jugador, &band, cofre, cuadrito, &estado);
-                    }
-                }
-
-                /*if (IsKeyPressed(KEY_A))
-                {
-                    jugador.arma_actv += 1;
-                    if (jugador.arma_actv > 8)
-                    {
-                        jugador.arma_actv = 0;
-                    }
-                }*/
-                // Bandera de inventario y pausa anidadas.
-                if (band.inv != 0)
-                {
-                    if (IsKeyPressed(KEY_TAB)) // Se cierra el inventario y desactiva modo pausa.
-                    {
-                        if (band.inv == 2)
+                        if (reloj < tiempoFade)
                         {
-                            jugador.pos.x -= 25.0f;
+                            // FASE DE ENTRADA (0.0s a 0.4s): va subiendo de 0.0 a 1.0
+                            transicion = reloj / tiempoFade;
                         }
-                        band.inv = 0;
-                        band.pausa = 0;
-                        band.menu = 0;
-                    }
-                }
-                else
-                {
-                    if (band.pausa) // Pausa activa
-                    {
-                        if (band.pausa == 1) // Abre menu de pausa
+                        else
                         {
-                            menu_interno(&band, map.menu_int, map.flecha);
+                            if (reloj > (duracion - tiempoFade))
+                            {
+                                // FASE DE SALIDA (1.1s a 1.5s): va bajando de 1.0 a 0.0
+                                tiempoQueFalta = duracion - reloj;
+                                transicion = tiempoQueFalta / tiempoFade;
+                            }
                         }
-                        else // Abre menu de ajustes
-                        {
-                            menu_ajustes(&ajustes, &band.pausa);
-                        }
+                        DrawTexturePro(credits, (Rectangle){0, 0, (float)credits.width, (float)credits.height},
+                                       (Rectangle){0, 0, w, h}, (Vector2){0, 0}, 0.0f, WHITE);
+                        creditos(textoActual, &duracion, transicion);
                     }
                     else
                     {
-                        if (IsKeyPressed(KEY_TAB)) // Solo abre menu_interno
+                        if (band.main == 4)
                         {
-                            band.pausa = 1;
+                            // --- ESTADO: GAME OVER ---
+                            PauseMusicStream(snd.zom_corre);
+                            PauseMusicStream(snd.refugio_m);
+
+                            // PRIMERO SE DIBUJA EL FONDO
+                            DrawTexturePro(map.fondo, (Rectangle){0, 0, (float)map.fondo.width, (float)map.fondo.height},
+                                           (Rectangle){0, 0, w, h}, (Vector2){0, 0}, 0.0f, WHITE);
+
+                            // CAPA ROJA SEMITRANSPARENTE
+                            DrawRectangle(0, 0, (int)w, (int)h, Fade(RED, 0.6f));
+                            DrawText("GAME OVER", (int)(w * 0.28f), (int)(h * 0.38f), 150, BLACK);
+                            DrawText("PRESIONE ENTER PARA CONTINUAR", (int)(w * 0.115f), (int)(h * 0.75f), 80, BLACK);
+
+                            if (IsKeyPressed(KEY_ENTER))
+                            {
+                                band.main = 0;
+                                band.nivel = 1; // SE REINICIA EL JUEGO
+                            }
+                        }
+                        else
+                        {
+
+                            if (band.refugio)
+                            {
+                                PauseMusicStream(snd.menu);
+                                PauseMusicStream(snd.zom_corre);
+                                ResumeMusicStream(snd.refugio_m);
+                                UpdateMusicStream(snd.refugio_m);
+                                refugio(&band, &jugador, &map, green, fondoRefugio);
+                            }
+                            else
+                            {
+                                PauseMusicStream(snd.menu);
+                                PauseMusicStream(snd.refugio_m);
+                                ResumeMusicStream(snd.zom_corre);
+                                UpdateMusicStream(snd.zom_corre);
+                                switch (band.nivel)
+                                {
+                                case 1:
+
+                                    if (band.batalla)
+                                    {
+                                        batalla(&posf, &band, green, map.flecha, &jugador, armas, zom1, &zom, pant_combate, &estado, animaciones);
+                                    }
+                                    else
+                                    {
+                                        nivel1(&band, &jugador, green, &map, zom1, &zom);
+                                    }
+                                    break;
+                                case 2:
+                                    if (band.batalla)
+                                    {
+                                        batalla(&posf, &band, green, map.flecha, &jugador, armas, zom2, &zom, pant_combate, &estado, animaciones);
+                                    }
+                                    else
+                                    {
+                                        nivel2(&band, &jugador, green, map, zom2, &zom);
+                                    }
+                                    break;
+                                case 3:
+                                    if (band.batalla)
+                                    {
+                                        batalla(&posf, &band, green, map.flecha, &jugador, armas, zom3, &zom, pant_combate, &estado, animaciones);
+                                    }
+                                    else
+                                    {
+                                        nivel3(&band, &jugador, green, map, zom3, &zom);
+                                    }
+                                    break;
+                                case 4:
+                                    if (band.batalla)
+                                    {
+                                        batalla(&posf, &band, green, map.flecha, &jugador, armas, zom4, &zom, pant_combate, &estado, animaciones);
+                                    }
+                                    else
+                                    {
+                                        nivel4(&band, &jugador, green, map, zom4, &zom);
+                                    }
+                                    break;
+                                case 5:
+                                    if (band.batalla)
+                                    {
+                                        batalla(&posf, &band, green, map.flecha, &jugador, armas, zom4, &zom, pant_combate, &estado, animaciones);
+                                    }
+                                    else
+                                    {
+                                        nivel5(&band, &jugador, green, map, zom4, &zom);
+                                    }
+                                    break;
+                                }
+                                if (band.batalla == 0)
+                                {
+                                    Rectangle lata = {0.0f, 0.0f, (float)obst[0].width, (float)obst[0].height};   // Latas
+                                    Rectangle llanta = {0.0f, 0.0f, (float)obst[1].width, (float)obst[1].height}; // Llanta
+                                    Rectangle Pies = {0.0f, 0.0f, (float)obst[2].width, (float)obst[2].height};   // Piedras
+                                    Rectangle Pie = {0.0f, 0.0f, (float)obst[3].width, (float)obst[3].height};    // Piedra
+                                    Rectangle Mon = {0.0f, 0.0f, (float)obst[4].width, (float)obst[4].height};    // Moneda
+
+                                    DrawTexturePro(obst[0], lata, map.obstc[0], Vector2{0.0f, 0.0f}, 0.0f, WHITE);
+                                    DrawTexturePro(obst[1], llanta, map.obstc[1], Vector2{0.0f, 0.0f}, 0.0f, WHITE);
+                                    DrawTexturePro(obst[2], Pies, map.obstc[2], Vector2{0.0f, 0.0f}, 0.0f, WHITE);
+                                    DrawTexturePro(obst[3], Pie, map.obstc[3], Vector2{0.0f, 0.0f}, 0.0f, WHITE);
+                                    DrawTexturePro(obst[4], Mon, map.obstc[4], Vector2{0.0f, 0.0f}, 0.0f, WHITE);
+                                }
+                            }
+                            DrawText(TextFormat("NIVEL %d", band.nivel), w * 0.89, 10, 50, WHITE);
+                        }
+
+                        if (band.inv == 1) // Acceder al inventario personal (Capacidad local)
+                        {
+                            // Rectangle sBlock = {0.0f, 0.0f, (float)pant_combate.bloque.width, (float)pant_combate.bloque.height};
+                            // Rectangle dBlock = {w * 0.75f, h * 75.0f, (float)inv.width * 4, (float)inv.height * 4};
+                            // DrawTexturePro(pant_combate.bloque, sBlock, dBlock, (Vector2){0.0f, 0.0f}, 0.0f, WHITE);
+                            inventario(&jugador, &band, inv, cuadrito, &estado);
+                        }
+                        else
+                        {
+                            if (band.inv == 2) // Acceder al inventario fijo (Capacidad global)
+                            {
+                                // Rectangle sBlock = {0.0f, 0.0f, (float)pant_combate.bloque.width, (float)pant_combate.bloque.height};
+                                // Rectangle dBlock = {w * 0.75f, h * 0.75f, (w * 0.10f), (w * 0.10f)};
+                                // DrawTexturePro(pant_combate.bloque, sBlock, dBlock, (Vector2){0.0f, 0.0f}, 0.0f, WHITE);
+                                inventario(&jugador, &band, cofre, cuadrito, &estado);
+                            }
+                        }
+
+                        if (IsKeyPressed(KEY_A))
+                        {
+                            if (jugador.arma_actv != 1)
+                            {
+                                if (jugador.arma_actv == 0)
+                                {
+                                    jugador.arma_actv += 2;
+                                }
+                                else
+                                {
+                                    if (jugador.arma_actv == 2)
+                                    {
+                                        jugador.arma_actv += 2;
+                                    }
+                                    else
+                                    {
+                                        jugador.arma_actv += 1;
+                                    }
+                                }
+                            }
+                            if (jugador.arma_actv > 8)
+                            {
+                                jugador.arma_actv = 0;
+                            }
+                        }
+                        // Bandera de inventario y pausa anidadas.
+                        if (band.inv != 0)
+                        {
+                            if (IsKeyPressed(KEY_TAB)) // Se cierra el inventario y desactiva modo pausa.
+                            {
+                                if (band.inv == 2)
+                                {
+                                    jugador.pos.x -= 25.0f;
+                                }
+                                band.inv = 0;
+                                band.pausa = 0;
+                                band.menu = 1;
+                            }
+                        }
+                        else
+                        {
+                            if (band.pausa) // Pausa activa
+                            {
+                                if (band.pausa == 1) // Abre menu de pausa
+                                {
+                                    menu_interno(&band, map.menu_int, map.flecha);
+                                }
+                                else // Abre menu de ajustes
+                                {
+                                    menu_ajustes(&ajustes, &band.pausa);
+                                }
+                            }
+                            else
+                            {
+                                if (IsKeyPressed(KEY_TAB)) // Solo abre menu_interno
+                                {
+                                    band.pausa = 1;
+                                }
+                            }
+                        }
+                        // DIBUJO DE BARRA DE VIDA CON RELLENO
+                        Rectangle source = {0.0f, 0.0f, (float)jugador.barra.width, (float)jugador.barra.height};
+                        Rectangle destin = {20.0f, 20.0f, (float)jugador.barra.width * 3.0f, (float)jugador.barra.height * 3.0f};
+                        Rectangle ini = {0.0f, 0.0f, (float)jugador.relleno.width, (float)jugador.relleno.height};
+                        Rectangle fin = {116.5f, 20.0f, ((float)jugador.relleno.width * ((jugador.vida * 3.0f) / jugador.vida_max)), (float)jugador.relleno.height * 3.0f};
+                        // DIBUJO BOLSA X CANTIDAD DE DINERO
+                        Rectangle emp = {0.0f, 0.0f, (float)jugador.bolsa_m.width, (float)jugador.bolsa_m.height};
+                        Rectangle term = {25.0f, 110.0f, (float)jugador.bolsa_m.width * 2.0f, (float)jugador.bolsa_m.height * 2.0f};
+                        // DIBUJO CUADRO DE FONDO PARA ARMA
+                        Rectangle sourceBlock = {0.0f, 0.0f, (float)pant_combate.bloque.width, (float)pant_combate.bloque.height};
+                        Rectangle destBlock = {w * 0.89f, 90.0f, (float)armas[jugador.arma_actv].icono.width * 5.0f, (float)armas[jugador.arma_actv].icono.height * 2.5f};
+                        // DIBUJO ARMA ACTIVA
+                        Rectangle sourceArma = {0.0f, 0.0f, (float)armas[jugador.arma_actv].icono.width, (float)armas[jugador.arma_actv].icono.height};
+                        Rectangle destinArma = {w * 0.9f, 60.0f, (float)armas[jugador.arma_actv].icono.width * 4.0f, (float)armas[jugador.arma_actv].icono.height * 4.0f};
+
+                        DrawTexturePro(jugador.barra, source, destin, (Vector2){0.0f, 0.0f}, 0.0f, WHITE);
+                        DrawTexturePro(jugador.relleno, ini, fin, (Vector2){0.0f, 0.0f}, 0.0f, WHITE);
+                        DrawTexturePro(jugador.bolsa_m, emp, term, (Vector2){0.0f, 0.0f}, 0.0f, WHITE);
+                        DrawTexturePro(pant_combate.bloque, sourceBlock, destBlock, (Vector2){0.0f, 0.0f}, 0.0f, WHITE);
+                        if (jugador.arma_actv != 1)
+                        {
+                            DrawTexturePro(armas[jugador.arma_actv].icono, sourceArma, destinArma, (Vector2){0.0f, 0.0f}, 0.0f, WHITE);
+                        }
+                        sprintf(mon, "X %d", jugador.dinero);
+                        DrawText(mon, 110, 120, 45, WHITE);
+                        DrawText("Tecla A para cambiar de arma.", w * 0.70, h * 0.95, 35, WHITE);
+                        if (ajustes.brill < 1.0f)
+                        {
+                            DrawRectangle(0, 0, (int)w, (int)h, Fade(BLACK, 1.0f - ajustes.brill));
                         }
                     }
-                }
-                // DIBUJO DE BARRA DE VIDA CON RELLENO
-                Rectangle source = {0.0f, 0.0f, (float)jugador.barra.width, (float)jugador.barra.height};
-                Rectangle destin = {20.0f, 20.0f, (float)jugador.barra.width * 3.0f, (float)jugador.barra.height * 3.0f};
-                Rectangle ini = {0.0f, 0.0f, (float)jugador.relleno.width, (float)jugador.relleno.height};
-                Rectangle fin = {116.5f, 20.0f, ((float)jugador.relleno.width * ((jugador.vida * 3.0f) / jugador.vida_max)), (float)jugador.relleno.height * 3.0f};
-                // DIBUJO BOLSA X CANTIDAD DE DINERO
-                Rectangle emp = {0.0f, 0.0f, (float)jugador.bolsa_m.width, (float)jugador.bolsa_m.height};
-                Rectangle term = {25.0f, 110.0f, (float)jugador.bolsa_m.width * 2.0f, (float)jugador.bolsa_m.height * 2.0f};
-                // DIBUJO CUADRO DE FONDO PARA ARMA
-                Rectangle sourceBlock = {0.0f, 0.0f, (float)pant_combate.bloque.width, (float)pant_combate.bloque.height};
-                Rectangle destBlock = {w * 0.89f, 90.0f, (float)armas[jugador.arma_actv].icono.width * 5.0f, (float)armas[jugador.arma_actv].icono.height * 2.5f};
-                // DIBUJO ARMA ACTIVA
-                Rectangle sourceArma = {0.0f, 0.0f, (float)armas[jugador.arma_actv].icono.width, (float)armas[jugador.arma_actv].icono.height};
-                Rectangle destinArma = {w * 0.9f, 60.0f, (float)armas[jugador.arma_actv].icono.width * 4.0f, (float)armas[jugador.arma_actv].icono.height * 4.0f};
-
-                DrawTexturePro(jugador.barra, source, destin, (Vector2){0.0f, 0.0f}, 0.0f, WHITE);
-                DrawTexturePro(jugador.relleno, ini, fin, (Vector2){0.0f, 0.0f}, 0.0f, WHITE);
-                DrawTexturePro(jugador.bolsa_m, emp, term, (Vector2){0.0f, 0.0f}, 0.0f, WHITE);
-                DrawTexturePro(pant_combate.bloque, sourceBlock, destBlock, (Vector2){0.0f, 0.0f}, 0.0f, WHITE);
-                if (jugador.arma_actv != 1)
-                {
-                    DrawTexturePro(armas[jugador.arma_actv].icono, sourceArma, destinArma, (Vector2){0.0f, 0.0f}, 0.0f, WHITE);
-                }
-                sprintf(mon, "X %d", jugador.dinero);
-                DrawText(mon, 110, 120, 45, WHITE);
-                DrawText("Tecla A para cambiar de arma.", w * 0.70, h * 0.95, 35, WHITE);
-                if (ajustes.brill < 1.0f)
-                {
-                    DrawRectangle(0, 0, (int)w, (int)h, Fade(BLACK, 1.0f - ajustes.brill));
                 }
             }
         }
         EndDrawing();
     }
 
+    sTguard datos;
+    guardarDatos(band, jugador, ajustes, &datos);
     band.main = 0;
 
     while (!WindowShouldClose() && band.main != 5)
     {
         BeginDrawing();
+        ClearBackground(BLACK);
 
         // DIBUJO CUADRO DE FONDO PARA TEXTOS
         Rectangle sourceBlock = {0.0f, 0.0f, (float)pant_combate.bloque.width, (float)pant_combate.bloque.height};
@@ -692,32 +829,80 @@ int main()
         DrawTexturePro(pant_combate.bloque, sourceBlock, destBlock1, (Vector2){0.0f, 0.0f}, 0.0f, WHITE);
         DrawTexturePro(pant_combate.bloque, sourceBlock, destBlock2, (Vector2){0.0f, 0.0f}, 0.0f, WHITE);
 
-        if (IsKeyPressed(KEY_G))
-        {
-            band.main = 2;
-        }
-        else
-        {
-            if (IsKeyPressed(KEY_ENTER))
-            {
-                band.main = 5;
-            }
-        }
-
         if (band.main == 2)
         {
+            FILE *arch1, *arch2;
+            sTguard datos1, datos2;
+
             DrawText("Seleccione dónde guardar la partida:", (int)w * 0.15, (int)h * 0.15, 70, WHITE);
-            // DrawText(" Nueva\nPartida", (int)w * 0.219, (int)h * 0.52, 100, WHITE);
-            DrawText("Nivel: 5\nVida: 100\nMonedas: 100\nProgreso: 100%", (int)w * 0.219, (int)h * 0.52, 50, WHITE);
-            DrawText("Nivel: 5\nVida: 100\nMonedas: 100\nProgreso: 100%", (int)w * 0.570, (int)h * 0.52, 50, WHITE);
-            // DrawText(" Nueva\nPartida", (int)w * 0.570, (int)h * 0.52, 100, WHITE);
+
+            // Chequeo de archivos
+            arch1 = fopen("partida1", "rb");
+            if (arch1)
+            {
+                fread(&datos1, sizeof(sTguard), 1, arch1);
+                DrawText(TextFormat("Nivel: %d\nVida: %d\nMonedas: %d\nProgreso: %d%", datos1.nivel, datos1.vida, datos1.dinero, datos1.progreso), (int)w * 0.219, (int)h * 0.52, 50, WHITE);
+                fclose(arch1);
+            }
+            else
+            {
+                DrawText(" Nueva\nPartida", (int)w * 0.219, (int)h * 0.52, 100, WHITE);
+            }
+
+            arch2 = fopen("partida2", "rb");
+            if (arch2)
+            {
+                fread(&datos2, sizeof(sTguard), 1, arch2);
+                DrawText(TextFormat("Nivel: %d\nVida: %d\nMonedas: %d\nProgreso: %d%", datos2.nivel, datos2.vida, datos2.dinero, datos2.progreso), (int)w * 0.570, (int)h * 0.52, 50, WHITE);
+                fclose(arch2);
+            }
+            else
+            {
+                DrawText(" Nueva\nPartida", (int)w * 0.570, (int)h * 0.52, 100, WHITE);
+            }
+
+            if (IsKeyPressed(KEY_LEFT))
+            {
+                arch1 = fopen("partida1", "wb");
+                if (arch1)
+                {
+                    fwrite(&datos, sizeof(sTguard), 1, arch1);
+                    fclose(arch1);
+                }
+                band.main = 5;
+            }
+            else
+            {
+                if (IsKeyPressed(KEY_RIGHT))
+                {
+                    arch2 = fopen("partida2", "wb");
+                    if (arch2)
+                    {
+                        fwrite(&datos, sizeof(sTguard), 1, arch2);
+                        fclose(arch2);
+                    }
+                    band.main = 5;
+                }
+            }
         }
         else
         {
             DrawText("¿Desea guardar la partida?", (int)w * 0.125, (int)h * 0.15, 100, WHITE);
             DrawText("Sí", (int)w * 0.28, (int)h * 0.55, 150, WHITE);
             DrawText("No", (int)w * 0.625, (int)h * 0.55, 150, WHITE);
+            if (IsKeyPressed(KEY_LEFT))
+            {
+                band.main = 2;
+            }
+            else
+            {
+                if (IsKeyPressed(KEY_RIGHT))
+                {
+                    band.main = 5;
+                }
+            }
         }
+        DrawText("Presione (<-) o (->) para elegir", (int)w * 0.15, (int)h * 0.80, 70, WHITE);
 
         EndDrawing();
     }
@@ -731,8 +916,19 @@ int main()
     UnloadSound(jugador.refug);
     UnloadSound(jugador.zom_hit);
 
+    for (int i = 1; i < 15; i++)
+    {
+        UnloadTexture(jugador.item[i]);
+    }
+
     UnloadTexture(map.flecha);
     UnloadTexture(map.menu_int);
+    UnloadTexture(map.camion);
+    UnloadTexture(map.carro);
+    UnloadTexture(map.grieta);
+    UnloadTexture(inv);
+    UnloadTexture(cofre);
+    UnloadTexture(cuadrito);
     UnloadTexture(ajustes.ajustes);
     UnloadTexture(ajustes.brillo);
     UnloadTexture(ajustes.vol);
@@ -750,7 +946,11 @@ int main()
     for (i = 0; i < 3; i++)
     {
         UnloadTexture(animaciones[i].sheet);
+        UnloadTexture(obst[i]);
+        UnloadTexture(historia[i]);
     }
+    UnloadTexture(obst[3]);
+    UnloadTexture(obst[4]);
 
     for (i = 0; i < 6; i++)
     {
@@ -781,6 +981,103 @@ int main()
     CloseAudioDevice();
     CloseWindow();
     return 0;
+}
+//*********************************************************************
+void inicio(sTband *band, int textoActual, float transicion, Texture2D historia[])
+{
+    float w = (float)GetScreenWidth();
+    float h = (float)GetScreenHeight();
+
+    switch (textoActual)
+    {
+    case 1:
+        DrawTexturePro(historia[0], (Rectangle){0, 0, (float)historia[0].width, (float)historia[0].height},
+                       (Rectangle){0, 0, w, h}, (Vector2){0, 0}, 0.0f, Fade(WHITE, transicion));
+        break;
+    case 2:
+        DrawTexturePro(historia[1], (Rectangle){0, 0, (float)historia[1].width, (float)historia[1].height},
+                       (Rectangle){0, 0, w, h}, (Vector2){0, 0}, 0.0f, Fade(WHITE, transicion));
+        break;
+    case 3:
+        DrawTexturePro(historia[2], (Rectangle){0, 0, (float)historia[2].width, (float)historia[2].height},
+                       (Rectangle){0, 0, w, h}, (Vector2){0, 0}, 0.0f, Fade(WHITE, transicion));
+        break;
+    case 4:
+        DrawText("Dead Pixel", (int)w * 0.20, (int)h * 0.40, 145, Fade(WHITE, transicion));
+        break;
+    default:
+        band->nivel = 1;
+        band->main = 2;
+        break;
+    }
+}
+//*********************************************************************
+void pasarDatos(sTband *band, sTplayer *jugador, sTajuste *ajustes, sTguard datos)
+{
+    jugador->vida_max = datos.vida_max;
+    jugador->vida = datos.vida;
+    jugador->nivel = datos.nivelP;
+    jugador->exp = datos.exp;
+    jugador->arma_actv = datos.arma_actv;
+    jugador->dinero = datos.dinero;
+    jugador->progreso = datos.progreso;
+    for (int i = 0; i < 5; i++)
+    {
+        jugador->niveles[i] = datos.niveles[i];
+        band->obst[i] = datos.obst[i];
+    }
+    for (int i = 0; i < 16; i++)
+    {
+        jugador->mochila[i] = datos.mochila[i];
+    }
+    for (int i = 0; i < 24; i++)
+    {
+        jugador->cofre[i] = datos.cofre[i];
+    }
+    ajustes->volumen = datos.volumen;
+    ajustes->brill = datos.brill;
+    band->main = datos.main;
+    band->nivel = datos.nivel;
+    band->refugio = datos.refugio;
+    band->batalla = datos.batalla;
+    band->menu = datos.menu;
+    band->inv = datos.inv;
+}
+//*********************************************************************
+void guardarDatos(sTband band, sTplayer jugador, sTajuste ajustes, sTguard *datos)
+{
+    datos->vida_max = jugador.vida_max;
+    datos->vida = jugador.vida;
+    datos->nivelP = jugador.nivel;
+    datos->exp = jugador.exp;
+    datos->arma_actv = jugador.arma_actv;
+    datos->dinero = jugador.dinero;
+    datos->progreso = jugador.progreso;
+
+    for (int i = 0; i < 5; i++)
+    {
+        datos->niveles[i] = jugador.niveles[i];
+        datos->obst[i] = band.obst[i];
+    }
+    for (int i = 0; i < 16; i++)
+    {
+        datos->mochila[i] = jugador.mochila[i];
+    }
+    for (int i = 0; i < 24; i++)
+    {
+        datos->cofre[i] = jugador.cofre[i];
+    }
+
+    datos->volumen = ajustes.volumen;
+    datos->brill = ajustes.brill;
+
+    datos->main = band.main;
+    datos->nivel = band.nivel;
+    datos->refugio = band.refugio;
+    datos->batalla = band.batalla;
+    datos->menu = band.menu;
+    datos->inv = band.inv;
+    datos->pausa = band.pausa;
 }
 //*********************************************************************
 void menu_principal(Vector2 *posf, sTband *band, Color green, Texture2D flecha, Texture2D background)
@@ -875,7 +1172,7 @@ void creditos(int textoActual, float *duracion, float transicion)
         break;
     case 14:
         DrawText("Agradecimientos especiales a testers", (int)w * 0.20, (int)h * 0.40, 45, Fade(WHITE, transicion));
-        DrawText("Fimbres Michelle\nFragoso Allan\nValdez Set\nValdez Galileo", (int)w * 0.23, (int)h * 0.48, 75, Fade(WHITE, transicion));
+        DrawText("Fimbres Michelle\nFragoso Allan\nValdez Set\nVelasco Susana", (int)w * 0.23, (int)h * 0.48, 75, Fade(WHITE, transicion));
         break;
     case 15:
         DrawText("Agradecimientos especiales por soporte técnico", (int)w * 0.20, (int)h * 0.40, 45, Fade(WHITE, transicion));
@@ -1268,6 +1565,12 @@ void nivel1(sTband *band, sTplayer *jugador, Color green, sTmapa *map, sTenemy z
 
     map->msbloq = nivel_general(band, jugador, green, *map, zombie, zom);
 
+    if (!jugador->niveles[0])
+    {
+        jugador->progreso += 20;
+        jugador->niveles[0] = 1;
+    }
+
     if (map->msbloq == 4)
     {
         DrawTexturePro(map->camion, ab, map->sBloq[3], Vector2{0.0f, 0.0f}, 0.0f, WHITE);
@@ -1280,28 +1583,49 @@ void nivel1(sTband *band, sTplayer *jugador, Color green, sTmapa *map, sTenemy z
 //*********************************************************************
 void nivel2(sTband *band, sTplayer *jugador, Color green, sTmapa map, sTenemy zombie[], int *zom)
 {
-    // float w = (float)GetScreenWidth();
-    // float h = (float)GetScreenHeight();
+    if (!jugador->niveles[1])
+    {
+        jugador->progreso += 20;
+        jugador->niveles[1] = 1;
+    }
 
     nivel_general(band, jugador, green, map, zombie, zom);
 }
 //*********************************************************************
 void nivel3(sTband *band, sTplayer *jugador, Color green, sTmapa map, sTenemy zombie[], int *zom)
 {
+    if (!jugador->niveles[2])
+    {
+        jugador->progreso += 20;
+        jugador->niveles[2] = 1;
+    }
+
     nivel_general(band, jugador, green, map, zombie, zom);
 }
 //*********************************************************************
 void nivel4(sTband *band, sTplayer *jugador, Color green, sTmapa map, sTenemy zombie[], int *zom)
 {
+    if (!jugador->niveles[3])
+    {
+        jugador->progreso += 20;
+        jugador->niveles[3] = 1;
+    }
+
     nivel_general(band, jugador, green, map, zombie, zom);
 
-    DrawText("MISION: SOBREVIVE AL INCENDIO", 30, GetScreenHeight() * 0.95, 30, WHITE);
+    DrawText("MISION: SOBREVIVE", 30, GetScreenHeight() * 0.95, 30, WHITE);
 }
 //*********************************************************************
 void nivel5(sTband *band, sTplayer *jugador, Color green, sTmapa map, sTenemy zombie[], int *zom)
 {
     float w = (float)GetScreenWidth();
     float h = (float)GetScreenHeight();
+
+    if (!jugador->niveles[4])
+    {
+        jugador->progreso += 20;
+        jugador->niveles[4] = 1;
+    }
 
     if (!band->pausa)
     {
@@ -1313,10 +1637,6 @@ void nivel5(sTband *band, sTplayer *jugador, Color green, sTmapa map, sTenemy zo
             mov_zombie_colision(&zombie[i], 1.0f, map.paredes, map.mParedes);
         }
     }
-
-    // Dibujado
-    BeginDrawing();
-    ClearBackground(green);
 
     Rectangle sourceRec = {0.0f, 0.0f, (float)jugador->player.width, (float)jugador->player.height};
     Rectangle sourceJef = {0.0f, 0.0f, (float)zombie[6].sprite.width, (float)zombie[6].sprite.height};
