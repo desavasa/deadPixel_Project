@@ -166,11 +166,11 @@ int main()
     map.sBloq[2] = (Rectangle){w * 0.38f, h * 0.75f, (float)map.camion.width * 7, (float)map.camion.height * 7};  // Camion inf
     map.sBloq[3] = (Rectangle){w * 0.38f, h * 0.0f, (float)map.camion.width * 7, (float)map.camion.height * 7};   // Camion sup
 
-    map.obstc[0] = (Rectangle){w * 0.25f, h * 0.4f, (float)obst[0].width * 2, (float)obst[0].height * 2};        // latas
+    map.obstc[0] = (Rectangle){w * 0.25f, h * 0.4f, (float)obst[0].width * 2, (float)obst[0].height * 2}; // latas
     map.obstc[1] = (Rectangle){w * 0.70f, h * 0.5f, (float)obst[1].width * 3, (float)obst[1].height * 3}; // llantas
-    map.obstc[2] = (Rectangle){w * 0.4f, h * 0.65f, (float)obst[2].width * 3, (float)obst[2].height * 3};   // piedras
-    map.obstc[3] = (Rectangle){w * 0.45f, h * 0.2f, (float)obst[3].width * 3, (float)obst[3].height * 3};    // piedra
-    map.obstc[4] = (Rectangle){w * 0.6f, h * 0.55f, (float)obst[4].width * 2, (float)obst[4].height * 2};    // moneda
+    map.obstc[2] = (Rectangle){w * 0.4f, h * 0.65f, (float)obst[2].width * 3, (float)obst[2].height * 3}; // piedras
+    map.obstc[3] = (Rectangle){w * 0.45f, h * 0.2f, (float)obst[3].width * 3, (float)obst[3].height * 3}; // piedra
+    map.obstc[4] = (Rectangle){w * 0.6f, h * 0.55f, (float)obst[4].width * 2, (float)obst[4].height * 2}; // moneda
 
     sTitem armas[9];
 
@@ -376,7 +376,7 @@ int main()
     float transicion;
 
     // Ajustes inventario
-    for(int r = 0; r < 5; r++)
+    for (int r = 0; r < 5; r++)
     {
         band.obst[r] = 1;
     }
@@ -388,55 +388,28 @@ int main()
     {
         jugador.cofre[m] = 0;
     }
-    jugador.mochila[0] = BOTI;
-    jugador.mochila[1] = CARMAG;
 
+    /*// DIBUJO CUADRO DE FONDO PARA TEXTOS
+    Rectangle sourceBlock = {0.0f, 0.0f, (float)pant_combate.bloque.width, (float)pant_combate.bloque.height};
+    Rectangle destBlock1 = {w * 0.200f, h * 0.45f, 450.0f, 350.0f};
+    Rectangle destBlock2 = {w * 0.550f, h * 0.45f, 450.0f, 350.0f};
 
-    while (!WindowShouldClose() && band.main != 5)
-    {
-        BeginDrawing();
+    DrawTexturePro(credits, (Rectangle){0, 0, (float)credits.width, (float)credits.height},
+                   (Rectangle){0, 0, w, h}, (Vector2){0, 0}, 0.0f, WHITE);
+    DrawTexturePro(pant_combate.bloque, sourceBlock, destBlock1, (Vector2){0.0f, 0.0f}, 0.0f, WHITE);
+    DrawTexturePro(pant_combate.bloque, sourceBlock, destBlock2, (Vector2){0.0f, 0.0f}, 0.0f, WHITE);
 
-        // DIBUJO CUADRO DE FONDO PARA TEXTOS
-        Rectangle sourceBlock = {0.0f, 0.0f, (float)pant_combate.bloque.width, (float)pant_combate.bloque.height};
-        Rectangle destBlock1 = {w * 0.200f, h * 0.45f, 450.0f, 350.0f};
-        Rectangle destBlock2 = {w * 0.550f, h * 0.45f, 450.0f, 350.0f};
-
-        DrawTexturePro(credits, (Rectangle){0, 0, (float)credits.width, (float)credits.height},
-                       (Rectangle){0, 0, w, h}, (Vector2){0, 0}, 0.0f, WHITE);
-        DrawTexturePro(pant_combate.bloque, sourceBlock, destBlock1, (Vector2){0.0f, 0.0f}, 0.0f, WHITE);
-        DrawTexturePro(pant_combate.bloque, sourceBlock, destBlock2, (Vector2){0.0f, 0.0f}, 0.0f, WHITE);
-
-        if (IsKeyPressed(KEY_G))
-        {
-            band.main = 2;
-        }
-        else
-        {
-            if (IsKeyPressed(KEY_ENTER))
-            {
-                band.main = 5;
-            }
-        }
-
-        if (band.main == 2)
-        {
-            DrawText("Seleccione la partida a cargar:", (int)w * 0.15, (int)h * 0.15, 70, WHITE);
-            // DrawText(" Nueva\nPartida", (int)w * 0.219, (int)h * 0.52, 100, WHITE);
-            DrawText("Nivel: 5\nVida: 100\nMonedas: 100\nProgreso: 100%", (int)w * 0.219, (int)h * 0.52, 50, WHITE);
-            DrawText("Nivel: 5\nVida: 100\nMonedas: 100\nProgreso: 100%", (int)w * 0.570, (int)h * 0.52, 50, WHITE);
-            // DrawText(" Nueva\nPartida", (int)w * 0.570, (int)h * 0.52, 100, WHITE);
-        }
-        else
-        {
-            DrawText("¿Desea cargar una partida?", (int)w * 0.125, (int)h * 0.15, 100, WHITE);
-            DrawText("Sí", (int)w * 0.28, (int)h * 0.55, 150, WHITE);
-            DrawText("No", (int)w * 0.625, (int)h * 0.55, 150, WHITE);
-        }
-
-        EndDrawing();
-    }
+    DrawText("Seleccione la partida a cargar:", (int)w * 0.15, (int)h * 0.15, 70, WHITE);
+    // DrawText(" Nueva\nPartida", (int)w * 0.219, (int)h * 0.52, 100, WHITE);
+    DrawText("Nivel: 5\nVida: 100\nMonedas: 100\nProgreso: 100%", (int)w * 0.219, (int)h * 0.52, 50, WHITE);
+    DrawText("Nivel: 5\nVida: 100\nMonedas: 100\nProgreso: 100%", (int)w * 0.570, (int)h * 0.52, 50, WHITE);
+    // DrawText(" Nueva\nPartida", (int)w * 0.570, (int)h * 0.52, 100, WHITE);
+    DrawText("¿Desea cargar una partida?", (int)w * 0.125, (int)h * 0.15, 100, WHITE);
+    DrawText("Sí", (int)w * 0.28, (int)h * 0.55, 150, WHITE);
+    DrawText("No", (int)w * 0.625, (int)h * 0.55, 150, WHITE);*/
 
     band.main = 0;
+    band.nivel = 1;
 
     // Loop principal
     while (!WindowShouldClose() && band.main != 6)
@@ -1295,13 +1268,13 @@ void nivel1(sTband *band, sTplayer *jugador, Color green, sTmapa *map, sTenemy z
 
     map->msbloq = nivel_general(band, jugador, green, *map, zombie, zom);
 
-    if(map->msbloq == 4)
+    if (map->msbloq == 4)
     {
         DrawTexturePro(map->camion, ab, map->sBloq[3], Vector2{0.0f, 0.0f}, 0.0f, WHITE);
     }
 
     DrawTexturePro(map->camion, ab, map->sBloq[2], Vector2{0.0f, 0.0f}, 0.0f, WHITE);
-    
+
     DrawText("MISION: ENCUENTRA EL ARMA", 30, GetScreenHeight() * 0.95, 30, WHITE);
 }
 //*********************************************************************
