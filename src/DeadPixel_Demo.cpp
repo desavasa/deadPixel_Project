@@ -239,8 +239,8 @@ int main()
     jugador.arma_actv = 1;
     int zom = 0;
     char mon[15];
-    jugador.vida_max = 25;
-    jugador.vida = 25;
+    jugador.vida_max = 30;
+    jugador.vida = 30;
     jugador.nivel = 1;
     jugador.exp = 0;
     jugador.dinero = 0;
@@ -362,7 +362,7 @@ int main()
     }
 
     zom4[6].status = 1;
-    zom4[6].vida = 30;
+    zom4[6].vida = 150;
     zom4[6].vida_max = 150;
     zom4[6].ataque = 12;
     zom4[6].pos.x = GetScreenWidth() / 2.0f;
@@ -396,7 +396,7 @@ int main()
     }
     for (int m = 0; m < 24; m++)
     {
-        jugador.cofre[m] = 0;
+        jugador.cofre[m] = BOTI;
     }
 
     /*// DIBUJO CUADRO DE FONDO PARA TEXTOS
@@ -553,7 +553,7 @@ int main()
                         }
 
                         PauseMusicStream(snd.zom_corre);
-                        PauseMusicStream(snd.refugio_m);
+                        PlayMusicStream(snd.refugio_m);
                         PauseMusicStream(snd.menu);
                         reloj += GetFrameTime();
                         transicion = 1.0f;
@@ -602,6 +602,7 @@ int main()
 
                             if (IsKeyPressed(KEY_ENTER))
                             {
+                                zom4[6].vida = 150;
                                 band.main = 0;
                                 band.nivel = 1; // SE REINICIA EL JUEGO
                             }
@@ -692,7 +693,58 @@ int main()
                                     DrawTexturePro(obst[4], Mon, map.obstc[4], Vector2{0.0f, 0.0f}, 0.0f, WHITE);
                                 }
                             }
+                            if (IsKeyPressed(KEY_A))
+                            {
+                                if (jugador.arma_actv != 1)
+                                {
+                                    if (jugador.arma_actv == 0)
+                                    {
+                                        jugador.arma_actv += 2;
+                                    }
+                                    else
+                                    {
+                                        if (jugador.arma_actv == 2)
+                                        {
+                                            jugador.arma_actv += 2;
+                                        }
+                                        else
+                                        {
+                                            jugador.arma_actv += 1;
+                                        }
+                                    }
+                                }
+                                if (jugador.arma_actv > 8)
+                                {
+                                    jugador.arma_actv = 0;
+                                }
+                            }
                             DrawText(TextFormat("NIVEL %d", band.nivel), w * 0.89, 10, 50, WHITE);
+                            // DIBUJO DE BARRA DE VIDA CON RELLENO
+                            Rectangle source = {0.0f, 0.0f, (float)jugador.barra.width, (float)jugador.barra.height};
+                            Rectangle destin = {20.0f, 20.0f, (float)jugador.barra.width * 3.0f, (float)jugador.barra.height * 3.0f};
+                            Rectangle ini = {0.0f, 0.0f, (float)jugador.relleno.width, (float)jugador.relleno.height};
+                            Rectangle fin = {116.5f, 20.0f, ((float)jugador.relleno.width * ((jugador.vida * 3.0f) / jugador.vida_max)), (float)jugador.relleno.height * 3.0f};
+                            // DIBUJO BOLSA X CANTIDAD DE DINERO
+                            Rectangle emp = {0.0f, 0.0f, (float)jugador.bolsa_m.width, (float)jugador.bolsa_m.height};
+                            Rectangle term = {25.0f, 110.0f, (float)jugador.bolsa_m.width * 2.0f, (float)jugador.bolsa_m.height * 2.0f};
+                            // DIBUJO CUADRO DE FONDO PARA ARMA
+                            Rectangle sourceBlock = {0.0f, 0.0f, (float)pant_combate.bloque.width, (float)pant_combate.bloque.height};
+                            Rectangle destBlock = {w * 0.89f, 90.0f, (float)armas[jugador.arma_actv].icono.width * 5.0f, (float)armas[jugador.arma_actv].icono.height * 2.5f};
+                            // DIBUJO ARMA ACTIVA
+                            Rectangle sourceArma = {0.0f, 0.0f, (float)armas[jugador.arma_actv].icono.width, (float)armas[jugador.arma_actv].icono.height};
+                            Rectangle destinArma = {w * 0.9f, 60.0f, (float)armas[jugador.arma_actv].icono.width * 4.0f, (float)armas[jugador.arma_actv].icono.height * 4.0f};
+
+                            DrawTexturePro(jugador.barra, source, destin, (Vector2){0.0f, 0.0f}, 0.0f, WHITE);
+                            DrawTexturePro(jugador.relleno, ini, fin, (Vector2){0.0f, 0.0f}, 0.0f, WHITE);
+                            DrawTexturePro(jugador.bolsa_m, emp, term, (Vector2){0.0f, 0.0f}, 0.0f, WHITE);
+                            DrawTexturePro(pant_combate.bloque, sourceBlock, destBlock, (Vector2){0.0f, 0.0f}, 0.0f, WHITE);
+                            if (jugador.arma_actv != 1)
+                            {
+                                DrawTexturePro(armas[jugador.arma_actv].icono, sourceArma, destinArma, (Vector2){0.0f, 0.0f}, 0.0f, WHITE);
+                            }
+                            sprintf(mon, "X %d", jugador.dinero);
+                            DrawText(mon, 110, 120, 45, WHITE);
+                            DrawText("Tecla A para cambiar de arma.", w * 0.70, h * 0.95, 35, WHITE);
                         }
 
                         if (band.inv == 1) // Acceder al inventario personal (Capacidad local)
@@ -710,32 +762,6 @@ int main()
                                 // Rectangle dBlock = {w * 0.75f, h * 0.75f, (w * 0.10f), (w * 0.10f)};
                                 // DrawTexturePro(pant_combate.bloque, sBlock, dBlock, (Vector2){0.0f, 0.0f}, 0.0f, WHITE);
                                 inventario(&jugador, &band, cofre, cuadrito, &estado);
-                            }
-                        }
-
-                        if (IsKeyPressed(KEY_A))
-                        {
-                            if (jugador.arma_actv != 1)
-                            {
-                                if (jugador.arma_actv == 0)
-                                {
-                                    jugador.arma_actv += 2;
-                                }
-                                else
-                                {
-                                    if (jugador.arma_actv == 2)
-                                    {
-                                        jugador.arma_actv += 2;
-                                    }
-                                    else
-                                    {
-                                        jugador.arma_actv += 1;
-                                    }
-                                }
-                            }
-                            if (jugador.arma_actv > 8)
-                            {
-                                jugador.arma_actv = 0;
                             }
                         }
                         // Bandera de inventario y pausa anidadas.
@@ -773,32 +799,6 @@ int main()
                                 }
                             }
                         }
-                        // DIBUJO DE BARRA DE VIDA CON RELLENO
-                        Rectangle source = {0.0f, 0.0f, (float)jugador.barra.width, (float)jugador.barra.height};
-                        Rectangle destin = {20.0f, 20.0f, (float)jugador.barra.width * 3.0f, (float)jugador.barra.height * 3.0f};
-                        Rectangle ini = {0.0f, 0.0f, (float)jugador.relleno.width, (float)jugador.relleno.height};
-                        Rectangle fin = {116.5f, 20.0f, ((float)jugador.relleno.width * ((jugador.vida * 3.0f) / jugador.vida_max)), (float)jugador.relleno.height * 3.0f};
-                        // DIBUJO BOLSA X CANTIDAD DE DINERO
-                        Rectangle emp = {0.0f, 0.0f, (float)jugador.bolsa_m.width, (float)jugador.bolsa_m.height};
-                        Rectangle term = {25.0f, 110.0f, (float)jugador.bolsa_m.width * 2.0f, (float)jugador.bolsa_m.height * 2.0f};
-                        // DIBUJO CUADRO DE FONDO PARA ARMA
-                        Rectangle sourceBlock = {0.0f, 0.0f, (float)pant_combate.bloque.width, (float)pant_combate.bloque.height};
-                        Rectangle destBlock = {w * 0.89f, 90.0f, (float)armas[jugador.arma_actv].icono.width * 5.0f, (float)armas[jugador.arma_actv].icono.height * 2.5f};
-                        // DIBUJO ARMA ACTIVA
-                        Rectangle sourceArma = {0.0f, 0.0f, (float)armas[jugador.arma_actv].icono.width, (float)armas[jugador.arma_actv].icono.height};
-                        Rectangle destinArma = {w * 0.9f, 60.0f, (float)armas[jugador.arma_actv].icono.width * 4.0f, (float)armas[jugador.arma_actv].icono.height * 4.0f};
-
-                        DrawTexturePro(jugador.barra, source, destin, (Vector2){0.0f, 0.0f}, 0.0f, WHITE);
-                        DrawTexturePro(jugador.relleno, ini, fin, (Vector2){0.0f, 0.0f}, 0.0f, WHITE);
-                        DrawTexturePro(jugador.bolsa_m, emp, term, (Vector2){0.0f, 0.0f}, 0.0f, WHITE);
-                        DrawTexturePro(pant_combate.bloque, sourceBlock, destBlock, (Vector2){0.0f, 0.0f}, 0.0f, WHITE);
-                        if (jugador.arma_actv != 1)
-                        {
-                            DrawTexturePro(armas[jugador.arma_actv].icono, sourceArma, destinArma, (Vector2){0.0f, 0.0f}, 0.0f, WHITE);
-                        }
-                        sprintf(mon, "X %d", jugador.dinero);
-                        DrawText(mon, 110, 120, 45, WHITE);
-                        DrawText("Tecla A para cambiar de arma.", w * 0.70, h * 0.95, 35, WHITE);
                         if (ajustes.brill < 1.0f)
                         {
                             DrawRectangle(0, 0, (int)w, (int)h, Fade(BLACK, 1.0f - ajustes.brill));
@@ -1442,7 +1442,7 @@ void refugio(sTband *band, sTplayer *jugador, sTmapa *map, Color green, Texture2
         {
             if (CheckCollisionRecs(destRec, tienda))
             {
-                //band->main = 5;
+                // band->main = 5;
             }
             else
             {
@@ -1492,9 +1492,9 @@ void inventario(sTplayer *jugador, sTband *band, Texture2D inv, Texture2D cuadri
             {
                 if (jugador->mochila[band->menu] == 8)
                 {
-                    if (jugador->vida < (jugador->vida_max - 10))
+                    if (jugador->vida < (jugador->vida_max - 25))
                     {
-                        jugador->vida += 10;
+                        jugador->vida += 25;
                     }
                     else
                     {
@@ -1515,6 +1515,27 @@ void inventario(sTplayer *jugador, sTband *band, Texture2D inv, Texture2D cuadri
     }
     else
     {
+        if (IsKeyPressed(KEY_ENTER))
+        {
+            if (jugador->cofre[band->menu] != 0)
+            {
+                if (jugador->cofre[band->menu] == 8)
+                {
+                    if (jugador->vida < (jugador->vida_max - 15))
+                    {
+                        jugador->vida += 15;
+                    }
+                    else
+                    {
+                        if (jugador->vida < jugador->vida_max)
+                        {
+                            jugador->vida = jugador->vida_max;
+                        }
+                    }
+                    jugador->cofre[band->menu] = 0;
+                }
+            }
+        }
         mov_cuadrito_cof(band); // Mov otros cuadritos de inv fijoooo falta editar
         sourceC = {0.0f, 0.0f, (float)cuadrito.width, (float)cuadrito.height};
         destC = {w * 0.270f + ((band->menu % 6) * 155.5f), h * 0.170f + ((band->menu / 6) * 155.5f), 138.50f, 138.50f};

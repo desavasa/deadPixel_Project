@@ -921,6 +921,12 @@ void batalla(Vector2 *posf, sTband *band, Color green, Texture2D flecha, sTplaye
                     // jugador->pos.y = GetScreenHeight() / 2.0f;
                     band->batalla = 0;
                     jugador->dinero += 25;
+                    jugador->exp += 25;
+                    if(jugador->exp == 100)
+                    {
+                        jugador->nivel += 1;
+                        jugador->vida_max += 10;
+                    }
                     i = 0;
                     *estado = BATALLA_MENU;
                     band->main = 3;
