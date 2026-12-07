@@ -10,24 +10,23 @@
 #include <raylib.h>
 #include <stdio.h>
 
-// structs
-typedef enum armas
-{
-    CUCHILLO,
-    MAGNUM,
-    ESCP1,
-    ESCP2,
-    TMP,
-    RIFLE
-} armaActiva;
-
+// structs y enums
 typedef enum objetos
 {
-    botiquin,
-    cartMag,
-    cartEscp,
-    cartTmp,
-    cartRifle
+    CUCH = 1,
+    MAG = 2,
+    MAU = 3,
+    ESCP1 = 4,
+    ESCP2 = 5,
+    TMP = 6,
+    RIFLE = 7,
+    BOTI = 8,
+    CARMAG = 9,
+    CARMAU = 10,
+    CARESC1 = 11,
+    CARESC2 = 12,
+    CARTMP = 13,
+    CARRIF = 14
 } objeto;
 
 typedef enum _estados
@@ -57,6 +56,7 @@ typedef struct _banderas
     int menu;
     int inv;
     int pausa;
+    int obst[5];
 } sTband;
 
 typedef struct _frames
@@ -83,7 +83,7 @@ typedef struct _items
 typedef struct _inv
 {
     sTitem bolsa[8];
-    sTitem almacenamiento[16];
+    // sTitem almacenamiento[16];
 } sTinv;
 
 typedef struct _sonidos
@@ -116,16 +116,20 @@ typedef struct _player
     int vida_max;
     int vida;
     int nivel;
+    int exp;
     int arma_actv;
     int dinero;
     float timerDano;
     float timerAtaque;
+    int mochila[16];
+    int cofre[24];
     sTinv inventario;
     Vector2 pos;
     Texture2D player;
     Texture2D barra;
     Texture2D relleno;
     Texture2D bolsa_m;
+    Texture2D item[15];
     Sound zom_hit;
     Sound refug;
     Sound municion;
@@ -153,6 +157,7 @@ typedef struct _mapa
 {
     int mParedes;
     int mSalidas;
+    int msbloq;
     int destSalida[4];
     Texture2D fondo;
     Texture2D menu_int;
@@ -160,20 +165,25 @@ typedef struct _mapa
     Texture2D camion;
     Texture2D carro;
     Texture2D grieta;
+    Rectangle sBloq[4];
+    Rectangle obstc[5];
     Rectangle paredes[4];
     Rectangle salidas[4];
 
 } sTmapa;
 
 // PROTOTIPOS
-
+// Búsqueda
+int met_busc_sec(int vect[], int m, int num);
 // Jugador
 void mov_jugador(Vector2 *pos);
 bool chocaConParedes(Rectangle hitbox, Rectangle paredes[], int totalParedes);
-void mov_jugador_colision(Vector2 *pos, Rectangle paredes[], int totalParedes);
+void mov_jugador_colision(Vector2 *pos, Rectangle paredes[], int totalParedes, Rectangle sBlock[], int mblocks);
 // Menú
 void mov_flechita(Vector2 *posf, sTband *band);
-
+// Inventario
+void mov_cuadrito_moch(sTband *band);
+void mov_cuadrito_cof(sTband *band);
 // Batalla
 void an_batalla(sTframesBat *anim);
 bool reproducir_animacion(sTframesBat *anim, Rectangle destino);
@@ -193,6 +203,22 @@ int nivel_general(sTband *band, sTplayer *jugador, Color green, sTmapa map, sTen
 // No hay main.
 
 // DESARROLLO DE FUNCIONES
+//*********************************************************
+// Buscar un valor dentro de un vector con método secuencial
+int met_busc_sec(int vect[], int m, int num)
+{
+    int band = -1;
+
+    for (int i = 0; i < m; i++)
+    {
+        if (num == (vect[i]))
+        {
+            band = i;
+            break;
+        }
+    }
+    return band;
+}
 //*********************************************************
 // Funciones para jugador principal
 //*********************************************************
@@ -237,7 +263,7 @@ bool chocaConParedes(Rectangle hitbox, Rectangle paredes[], int totalParedes)
     return false;
 }
 //*********************************************************
-void mov_jugador_colision(Vector2 *pos, Rectangle paredes[], int totalParedes)
+void mov_jugador_colision(Vector2 *pos, Rectangle paredes[], int totalParedes, Rectangle sBlock[], int mblocks)
 {
     float ancho = 50.0f;
     float alto = 80.0f;
@@ -273,6 +299,11 @@ void mov_jugador_colision(Vector2 *pos, Rectangle paredes[], int totalParedes)
         }
     }
 
+    if (chocaConParedes(hitboxX, sBlock, mblocks))
+    {
+        pos->x = prevX; // Cancela el movimiento en X si choca, regresando a su estado previo.
+    }
+
     // 2. Movimiento en Eje Y
     if (chocaConParedes(hitboxY, paredes, totalParedes))
     {
@@ -291,6 +322,10 @@ void mov_jugador_colision(Vector2 *pos, Rectangle paredes[], int totalParedes)
                 pos->y = prevY;
             }
         }
+    }
+    if (chocaConParedes(hitboxY, sBlock, mblocks))
+    {
+        pos->y = prevY; // Cancela el movimiento en Y si choca, regresando a su estado previo.
     }
 }
 
@@ -359,10 +394,6 @@ void mov_flechita(Vector2 *posf, sTband *band)
     {
         if (band->menu == 1)
         {
-            if (band->nivel == 0)
-            {
-                band->nivel = 1; // Asegura que siempre arranque en el Nivel 1
-            }
             band->refugio = 0; // Por si regresaste al menú estando dentro del refugio
             band->batalla = 0; // Por si regresaste estando en batalla
             band->main = 1;
@@ -381,6 +412,146 @@ void mov_flechita(Vector2 *posf, sTband *band)
         }
     }
 }
+//*********************************************************
+// Funciones de inventario
+//*********************************************************
+void mov_cuadrito_moch(sTband *band)
+{
+    if (IsKeyPressed(KEY_UP))
+    {
+        if (band->menu <= 3)
+        {
+            band->menu += 12;
+        }
+        else
+        {
+            band->menu -= 4;
+        }
+    }
+    else
+    {
+        if (IsKeyPressed(KEY_DOWN))
+        {
+            if (band->menu >= 12)
+            {
+                band->menu -= 12;
+            }
+            else
+            {
+                band->menu += 4;
+            }
+        }
+        else
+        {
+            if (IsKeyPressed(KEY_LEFT))
+            {
+                if (band->menu == 0)
+                {
+                    band->menu += 3;
+                }
+                else
+                {
+                    if ((band->menu % 4) == 0)
+                    {
+                        band->menu += 3;
+                    }
+                    else
+                    {
+                        band->menu -= 1;
+                    }
+                }
+            }
+            else
+            {
+                if (IsKeyPressed(KEY_RIGHT))
+                {
+                    switch (band->menu)
+                    {
+                    case 3:
+                    case 7:
+                    case 11:
+                    case 15:
+                        band->menu -= 3;
+                        break;
+                    default:
+                        band->menu += 1;
+                        break;
+                    }
+                }
+            }
+        }
+    }
+}
+//*********************************************************
+void mov_cuadrito_cof(sTband *band)
+{
+    if (IsKeyPressed(KEY_UP))
+    {
+        if (band->menu <= 5)
+        {
+            band->menu += 18;
+        }
+        else
+        {
+            band->menu -= 6;
+        }
+    }
+    else
+    {
+        if (IsKeyPressed(KEY_DOWN))
+        {
+            if (band->menu >= 18)
+            {
+                band->menu -= 18;
+            }
+            else
+            {
+                band->menu += 6;
+            }
+        }
+        else
+        {
+            if (IsKeyPressed(KEY_LEFT))
+            {
+                if (band->menu == 0)
+                {
+                    band->menu += 5;
+                }
+                else
+                {
+                    if ((band->menu % 6) == 0)
+                    {
+                        band->menu += 5;
+                    }
+                    else
+                    {
+                        band->menu -= 1;
+                    }
+                }
+            }
+            else
+            {
+                if (IsKeyPressed(KEY_RIGHT))
+                {
+                    switch (band->menu)
+                    {
+                    case 5:
+                    case 11:
+                    case 17:
+                    case 23:
+                        band->menu -= 5;
+                        break;
+                    default:
+                        band->menu += 1;
+                        break;
+                    }
+                }
+            }
+        }
+    }
+}
+//*********************************************************
+// Funciones de ataques
 //*********************************************************
 int mov_flecha_batalla(Vector2 *posf, sTband *band)
 {
@@ -427,8 +598,6 @@ int mov_flecha_batalla(Vector2 *posf, sTband *band)
     return 0;
 }
 //********************************************************
-// Funciones de ataques
-//*********************************************************
 void ataque_jugador(sTplayer *jugador, sTenemy *zombie, sTitem armas[])
 {
     sTitem *arma = &armas[jugador->arma_actv];
@@ -556,10 +725,6 @@ void batalla(Vector2 *posf, sTband *band, Color green, Texture2D flecha, sTplaye
         destEnemy.y += (float)GetRandomValue(-6, 6);
     }
 
-    // Inicia el dibujado
-    BeginDrawing();
-    ClearBackground(green);
-
     DrawTexturePro(pant_combate.fondo, sourceBackground, destBackground, bgOrigin, 0.0f, WHITE);
     DrawTexturePro(arma_sprite, sourceSprite, destSprite, bgOrigin, 0.0f, colorJugador);
     DrawTexturePro(pant_combate.menu, sourceMenu, destMenu, bgOrigin, 0.0f, WHITE);
@@ -581,6 +746,18 @@ void batalla(Vector2 *posf, sTband *band, Color green, Texture2D flecha, sTplaye
     {
         DrawTexturePro(enemigo->sprite, sourceEnemy, destEnemy, bgOrigin, 0.0f, colorEnemigo);
         DrawTexturePro(jugador->relleno, ini, fin, bgOrigin, 0.0f, WHITE);
+    }
+
+    if (band->pausa != 0)
+    {
+        return;
+    }
+    else
+    {
+        if (band->inv != 0)
+        {
+            return;
+        }
     }
 
     switch (*estado)
@@ -687,32 +864,68 @@ void batalla(Vector2 *posf, sTband *band, Color green, Texture2D flecha, sTplaye
             i++;
             if (i > 3)
             {
-                enemigo->status = 0;
-                enemigo->timerDano = 0.0f;
-                flash = 0.0f;
-                // jugador->pos.x = GetScreenWidth() / 2.0f;
-                // jugador->pos.y = GetScreenHeight() / 2.0f;
-                band->batalla = 0;
-                jugador->dinero += 5;
-                i = 0;
-                *estado = BATALLA_MENU;
+                if (*zombie_activo < 6)
+                {
+                    enemigo->status = 0;
+                    enemigo->timerDano = 0.0f;
+                    flash = 0.0f;
+                    // jugador->pos.x = GetScreenWidth() / 2.0f;
+                    // jugador->pos.y = GetScreenHeight() / 2.0f;
+                    band->batalla = 0;
+                    jugador->dinero += 5;
+                    i = 0;
+                    *estado = BATALLA_MENU;
+                }
+                else
+                {
+                    enemigo->status = 0;
+                    enemigo->timerDano = 0.0f;
+                    flash = 0.0f;
+                    // jugador->pos.x = GetScreenWidth() / 2.0f;
+                    // jugador->pos.y = GetScreenHeight() / 2.0f;
+                    band->batalla = 0;
+                    jugador->dinero += 25;
+                    i = 0;
+                    *estado = BATALLA_MENU;
+                    band->main = 3;
+                }
             }
         }
 
         if (i >= 0)
         {
             DrawText("Derrotaste a tu enemigo.", GetScreenWidth() * 0.65f, GetScreenHeight() * 0.75f, 35, WHITE);
-            if (i >= 1)
+            if (*zombie_activo < 6)
             {
-                sprintf(msj, "Obtienes %d monedas.", 5);
-                DrawText(msj, GetScreenWidth() * 0.65f, GetScreenHeight() * 0.80f, 35, GOLD);
-                if (i >= 2)
+                if (i >= 1)
                 {
-                    sprintf(msj, "Obtienes %d puntos de experiencia.", 25);
-                    DrawText(msj, GetScreenWidth() * 0.65f, GetScreenHeight() * 0.85f, 35, SKYBLUE);
-                    if (i >= 3)
+                    sprintf(msj, "Obtienes %d monedas.", 5);
+                    DrawText(msj, GetScreenWidth() * 0.65f, GetScreenHeight() * 0.80f, 35, GOLD);
+                    if (i >= 2)
                     {
-                        DrawText("Presione ENTER para continuar.", GetScreenWidth() * 0.65f, GetScreenHeight() * 0.90f, 35, GREEN);
+                        sprintf(msj, "Obtienes %d puntos de experiencia.", 25);
+                        DrawText(msj, GetScreenWidth() * 0.65f, GetScreenHeight() * 0.85f, 35, SKYBLUE);
+                        if (i >= 3)
+                        {
+                            DrawText("Presione ENTER para continuar.", GetScreenWidth() * 0.65f, GetScreenHeight() * 0.90f, 35, GREEN);
+                        }
+                    }
+                }
+            }
+            else
+            {
+                if (i >= 1)
+                {
+                    sprintf(msj, "Obtienes %d monedas.", 25);
+                    DrawText(msj, GetScreenWidth() * 0.65f, GetScreenHeight() * 0.80f, 35, GOLD);
+                    if (i >= 2)
+                    {
+                        sprintf(msj, "Obtienes %d puntos de experiencia.", 50);
+                        DrawText(msj, GetScreenWidth() * 0.65f, GetScreenHeight() * 0.85f, 35, SKYBLUE);
+                        if (i >= 3)
+                        {
+                            DrawText("Presione ENTER para continuar.", GetScreenWidth() * 0.65f, GetScreenHeight() * 0.90f, 35, GREEN);
+                        }
                     }
                 }
             }
@@ -943,6 +1156,7 @@ bool reproducir_animacion(sTframesBat *anim, Rectangle destino)
 //*********************************************************
 int nivel_general(sTband *band, sTplayer *jugador, Color green, sTmapa map, sTenemy zombie[], int *zom)
 {
+    int busq;
     float w = (float)GetScreenWidth();
     float h = (float)GetScreenHeight();
 
@@ -953,7 +1167,7 @@ int nivel_general(sTband *band, sTplayer *jugador, Color green, sTmapa map, sTen
     {
         if (!band->inv)
         {
-            mov_jugador_colision(&(jugador->pos), map.paredes, map.mParedes);
+            mov_jugador_colision(&(jugador->pos), map.paredes, map.mParedes, map.sBloq, map.msbloq);
 
             for (int i = 0; i < 6; i++)
             {
@@ -963,10 +1177,8 @@ int nivel_general(sTband *band, sTplayer *jugador, Color green, sTmapa map, sTen
     }
 
     // Dibujado
-    Rectangle izq = {0.0f, 0.0f, (float)map.carro.width, (float)map.carro.height};                    // Izquierda sprite
-    Rectangle der = {0.0f, 0.0f, (float)map.grieta.width, (float)map.grieta.height};             // Derecha sprite
-    Rectangle destIzq = {0.0f, h * 0.388f, (float)map.carro.width * 4, (float)map.carro.height * 4};        // Izquierda sprite
-    Rectangle destDer = {w * 0.85f, h * 0.385f, (float)map.grieta.width * 3, (float)map.grieta.height * 3}; // Derecha sprite
+    Rectangle izq = {0.0f, 0.0f, (float)map.carro.width, (float)map.carro.height};   // Izquierda sprite
+    Rectangle der = {0.0f, 0.0f, (float)map.grieta.width, (float)map.grieta.height}; // Derecha sprite
 
     float nuevoAncho = 50.0f;
     float nuevoAlto = 80.0f;
@@ -980,27 +1192,103 @@ int nivel_general(sTband *band, sTplayer *jugador, Color green, sTmapa map, sTen
     // 1. PRIMERO se dibujan el fondo y el jugador
     DrawTexturePro(map.fondo, sourceBackground, destBackground, origen, 0.0f, WHITE);
     DrawTexturePro(jugador->player, sourceRec, destRec, origen, 0.0f, WHITE);
-    DrawTexturePro(map.grieta, der, destDer, origen, 0.0f, WHITE);
-    DrawTexturePro(map.carro, izq, destIzq, origen, 0.0f, WHITE);
+    DrawTexturePro(map.grieta, der, map.sBloq[1], origen, 0.0f, WHITE);
+    DrawTexturePro(map.carro, izq, map.sBloq[0], origen, 0.0f, WHITE);
 
     // 2. Se dibujan los zombis encima del fondo
-    for (int j = 0; j < 6; j++)
+    if (jugador->arma_actv != 1)
     {
-        if (zombie[j].status)
+        for (int j = 0; j < 6; j++)
         {
-            // se llama la funcion para empezar el ciclo de los frames
-            animacion(&zombie[j].anim);
-
-            Rectangle destinoRec = {zombie[j].pos.x, zombie[j].pos.y, nuevoAncho, nuevoAlto};
-
-            if (CheckCollisionRecs(destRec, destinoRec))
+            if (zombie[j].status)
             {
-                band->batalla = 1;
-                *zom = j;
-                return 0;
+                // se llama la funcion para empezar el ciclo de los frames
+                animacion(&zombie[j].anim);
+
+                Rectangle destinoRec = {zombie[j].pos.x, zombie[j].pos.y, nuevoAncho, nuevoAlto};
+
+                if (CheckCollisionRecs(destRec, destinoRec))
+                {
+                    band->batalla = 1;
+                    *zom = j;
+                    return map.msbloq;
+                }
+                // toma el frame recortado
+                DrawTexturePro(zombie[j].zom, zombie[j].anim.frameRec, destinoRec, origen, 0.0f, WHITE);
             }
-            // toma el frame recortado
-            DrawTexturePro(zombie[j].zom, zombie[j].anim.frameRec, destinoRec, origen, 0.0f, WHITE);
+        }
+    }
+    else
+    {
+        if (CheckCollisionRecs(destRec, map.obstc[1]))
+        {
+            jugador->arma_actv = 0;
+            jugador->mochila[0] = CUCH;
+            map.msbloq = 3;
+            band->obst[1] = 0;
+        }
+    }
+
+    if (CheckCollisionRecs(destRec, map.obstc[0]))
+    {
+        if (band->obst[0] == 1)
+        {
+            jugador->dinero += 5;
+            band->obst[0] = 0;
+        }
+    }
+    else
+    {
+        if (CheckCollisionRecs(destRec, map.obstc[1]))
+        {
+            if (band->obst[1] == 1)
+            {
+                busq = met_busc_sec(jugador->mochila, 16, 0);
+                if (busq != -1)
+                {
+                    jugador->mochila[busq] = BOTI;
+                    band->obst[1] = 0;
+                }
+            }
+        }
+        else
+        {
+            if (CheckCollisionRecs(destRec, map.obstc[2]))
+            {
+
+                if (band->obst[2] == 1)
+                {
+                    busq = met_busc_sec(jugador->mochila, 16, 0);
+                    if (busq != -1)
+                    {
+                        jugador->mochila[busq] = BOTI;
+                        band->obst[2] = 0;
+                    }
+                }
+            }
+            else
+            {
+                if (CheckCollisionRecs(destRec, map.obstc[3]))
+                {
+
+                    if (band->obst[3] == 1)
+                    {
+                        jugador->dinero += 5;
+                        band->obst[3] = 0;
+                    }
+                }
+                else
+                {
+                    if (CheckCollisionRecs(destRec, map.obstc[4]))
+                    {
+                        if (band->obst[4] == 1)
+                        {
+                            jugador->dinero += 5;
+                            band->obst[4] = 0;
+                        }
+                    }
+                }
+            }
         }
     }
 
@@ -1044,5 +1332,5 @@ int nivel_general(sTband *band, sTplayer *jugador, Color green, sTmapa map, sTen
             }
         }
     }
-    return 0;
+    return map.msbloq;
 }

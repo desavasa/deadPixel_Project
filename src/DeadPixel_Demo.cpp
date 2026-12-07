@@ -6,11 +6,12 @@
 
 // Prototipos
 void menu_principal(Vector2 *posf, sTband *band, Color green, Texture2D flecha, Texture2D background);
+void creditos(int textoActual, float *duracion, float transicion);
 void menu_ajustes(sTajuste *ajustes, int *pausa);
 void menu_interno(sTband *band, Texture2D menu, Texture2D flecha);
-void refugio(sTband *band, sTplayer *jugador, sTmapa map, Color green, Texture2D fondoRefugio);
-void inventario(sTplayer *jugador, sTband *band, Texture2D inv, Texture2D flecha);
-void nivel1(sTband *band, sTplayer *jugador, Color green, sTmapa map, sTenemy zombie[], int *zom);
+void refugio(sTband *band, sTplayer *jugador, sTmapa *map, Color green, Texture2D fondoRefugio);
+void inventario(sTplayer *jugador, sTband *band, Texture2D inv, Texture2D cuadrito, EstadoBatalla *estado);
+void nivel1(sTband *band, sTplayer *jugador, Color green, sTmapa *map, sTenemy zombie[], int *zom);
 void nivel2(sTband *band, sTplayer *jugador, Color green, sTmapa map, sTenemy zombie[], int *zom);
 void nivel3(sTband *band, sTplayer *jugador, Color green, sTmapa map, sTenemy zombie[], int *zom);
 void nivel4(sTband *band, sTplayer *jugador, Color green, sTmapa map, sTenemy zombie[], int *zom);
@@ -99,6 +100,20 @@ int main()
     jugador.barra = LoadTexture("sprites/barra.png");
     jugador.relleno = LoadTexture("sprites/relleno_barra.png");
     jugador.bolsa_m = LoadTexture("sprites/bolsa_monedas.png");
+    jugador.item[CUCH] = LoadTexture("sprites/cuchillo1.png");
+    jugador.item[MAG] = LoadTexture("sprites/magnum.png");
+    jugador.item[MAU] = LoadTexture("sprites/mauser_c96.png");
+    jugador.item[ESCP1] = LoadTexture("sprites/escopeta_1.png");
+    jugador.item[ESCP2] = LoadTexture("sprites/escopeta_tactica.png");
+    jugador.item[TMP] = LoadTexture("sprites/tmp.png");
+    jugador.item[RIFLE] = LoadTexture("sprites/rifle.png");
+    jugador.item[BOTI] = LoadTexture("sprites/botiquin.png");
+    jugador.item[CARMAG] = LoadTexture("sprites/CAR_AM.png");
+    jugador.item[CARMAU] = LoadTexture("sprites/CAR_C.png");
+    jugador.item[CARESC1] = LoadTexture("sprites/CAR_N.png");
+    jugador.item[CARESC2] = LoadTexture("sprites/CAR_R.png");
+    jugador.item[CARTMP] = LoadTexture("sprites/CAR_AZ.png");
+    jugador.item[CARRIF] = LoadTexture("sprites/CAR_V.png");
     map.fondo = LoadTexture("sprites/basefondo.png");
     map.menu_int = LoadTexture("sprites/menu_int.png");
     ajustes.ajustes = LoadTexture("sprites/ajustes.png");
@@ -109,7 +124,7 @@ int main()
     Texture2D back_menu = LoadTexture("sprites/back_menu.png");
     Texture2D inv = LoadTexture("sprites/inventario.png");
     Texture2D cofre = LoadTexture("sprites/COFRE_INVENTARIO.png");
-    Texture2D flecha = LoadTexture("sprites/flecha.png");
+    Texture2D cuadrito = LoadTexture("sprites/cuadrito.png");
     Texture2D credits = LoadTexture("sprites/CREDITOS.png");
     zom4[6].sprite = LoadTexture("sprites/jefe.png");
     zom4[6].muerto = LoadTexture("sprites/JEFE_MUERTO.png");
@@ -125,6 +140,14 @@ int main()
     snd.menu = LoadMusicStream("sounds/Menu.mp3");
     snd.refugio_m = LoadMusicStream("sounds/Refugio_Seguro.mp3");
 
+    // Imagenes de mapa
+    Texture2D obst[5];
+    obst[0] = LoadTexture("sprites/latas.png");
+    obst[1] = LoadTexture("sprites/llantas.png");
+    obst[2] = LoadTexture("sprites/piedras.png");
+    obst[3] = LoadTexture("sprites/PIEDRA.png");
+    obst[4] = LoadTexture("sprites/moneda.png");
+
     SetSoundVolume(jugador.zom_hit, 0.8f);
     SetSoundVolume(jugador.refug, 0.8f);
     SetSoundVolume(jugador.municion, 0.8f);
@@ -136,6 +159,18 @@ int main()
     PlayMusicStream(snd.zom_corre);
     PauseMusicStream(snd.refugio_m);
     PauseMusicStream(snd.zom_corre);
+
+    map.msbloq = 4;
+    map.sBloq[0] = (Rectangle){0.0f, h * 0.388f, (float)map.carro.width * 4, (float)map.carro.height * 4};        // Carro
+    map.sBloq[1] = (Rectangle){w * 0.85f, h * 0.385f, (float)map.grieta.width * 3, (float)map.grieta.height * 3}; // Grieta
+    map.sBloq[2] = (Rectangle){w * 0.38f, h * 0.75f, (float)map.camion.width * 7, (float)map.camion.height * 7};  // Camion inf
+    map.sBloq[3] = (Rectangle){w * 0.38f, h * 0.0f, (float)map.camion.width * 7, (float)map.camion.height * 7};   // Camion sup
+
+    map.obstc[0] = (Rectangle){w * 0.25f, h * 0.4f, (float)obst[0].width * 2, (float)obst[0].height * 2};        // latas
+    map.obstc[1] = (Rectangle){w * 0.70f, h * 0.5f, (float)obst[1].width * 3, (float)obst[1].height * 3}; // llantas
+    map.obstc[2] = (Rectangle){w * 0.4f, h * 0.65f, (float)obst[2].width * 3, (float)obst[2].height * 3};   // piedras
+    map.obstc[3] = (Rectangle){w * 0.45f, h * 0.2f, (float)obst[3].width * 3, (float)obst[3].height * 3};    // piedra
+    map.obstc[4] = (Rectangle){w * 0.6f, h * 0.55f, (float)obst[4].width * 2, (float)obst[4].height * 2};    // moneda
 
     sTitem armas[9];
 
@@ -192,11 +227,13 @@ int main()
     pant_combate.bloque = LoadTexture("sprites/block.png");
 
     // arma activa
-    jugador.arma_actv = 0;
+    jugador.arma_actv = 1;
     int zom = 0;
     char mon[15];
     jugador.vida_max = 25;
     jugador.vida = 25;
+    jugador.nivel = 1;
+    jugador.exp = 0;
     jugador.dinero = 0;
     jugador.timerDano = 0.0f;
     jugador.timerAtaque = 0.0f;
@@ -338,6 +375,69 @@ int main()
     float tiempoQueFalta;
     float transicion;
 
+    // Ajustes inventario
+    for(int r = 0; r < 5; r++)
+    {
+        band.obst[r] = 1;
+    }
+    for (int n = 0; n < 16; n++)
+    {
+        jugador.mochila[n] = 0;
+    }
+    for (int m = 0; m < 24; m++)
+    {
+        jugador.cofre[m] = 0;
+    }
+    jugador.mochila[0] = BOTI;
+    jugador.mochila[1] = CARMAG;
+
+
+    while (!WindowShouldClose() && band.main != 5)
+    {
+        BeginDrawing();
+
+        // DIBUJO CUADRO DE FONDO PARA TEXTOS
+        Rectangle sourceBlock = {0.0f, 0.0f, (float)pant_combate.bloque.width, (float)pant_combate.bloque.height};
+        Rectangle destBlock1 = {w * 0.200f, h * 0.45f, 450.0f, 350.0f};
+        Rectangle destBlock2 = {w * 0.550f, h * 0.45f, 450.0f, 350.0f};
+
+        DrawTexturePro(credits, (Rectangle){0, 0, (float)credits.width, (float)credits.height},
+                       (Rectangle){0, 0, w, h}, (Vector2){0, 0}, 0.0f, WHITE);
+        DrawTexturePro(pant_combate.bloque, sourceBlock, destBlock1, (Vector2){0.0f, 0.0f}, 0.0f, WHITE);
+        DrawTexturePro(pant_combate.bloque, sourceBlock, destBlock2, (Vector2){0.0f, 0.0f}, 0.0f, WHITE);
+
+        if (IsKeyPressed(KEY_G))
+        {
+            band.main = 2;
+        }
+        else
+        {
+            if (IsKeyPressed(KEY_ENTER))
+            {
+                band.main = 5;
+            }
+        }
+
+        if (band.main == 2)
+        {
+            DrawText("Seleccione la partida a cargar:", (int)w * 0.15, (int)h * 0.15, 70, WHITE);
+            // DrawText(" Nueva\nPartida", (int)w * 0.219, (int)h * 0.52, 100, WHITE);
+            DrawText("Nivel: 5\nVida: 100\nMonedas: 100\nProgreso: 100%", (int)w * 0.219, (int)h * 0.52, 50, WHITE);
+            DrawText("Nivel: 5\nVida: 100\nMonedas: 100\nProgreso: 100%", (int)w * 0.570, (int)h * 0.52, 50, WHITE);
+            // DrawText(" Nueva\nPartida", (int)w * 0.570, (int)h * 0.52, 100, WHITE);
+        }
+        else
+        {
+            DrawText("¿Desea cargar una partida?", (int)w * 0.125, (int)h * 0.15, 100, WHITE);
+            DrawText("Sí", (int)w * 0.28, (int)h * 0.55, 150, WHITE);
+            DrawText("No", (int)w * 0.625, (int)h * 0.55, 150, WHITE);
+        }
+
+        EndDrawing();
+    }
+
+    band.main = 0;
+
     // Loop principal
     while (!WindowShouldClose() && band.main != 6)
     {
@@ -364,6 +464,9 @@ int main()
                     band.main = 0;
                 }
 
+                PauseMusicStream(snd.zom_corre);
+                PauseMusicStream(snd.refugio_m);
+                PauseMusicStream(snd.menu);
                 reloj += GetFrameTime();
                 transicion = 1.0f;
 
@@ -388,81 +491,9 @@ int main()
                         transicion = tiempoQueFalta / tiempoFade;
                     }
                 }
-
-                PauseMusicStream(snd.zom_corre);
-                PauseMusicStream(snd.refugio_m);
-                PauseMusicStream(snd.menu);
                 DrawTexturePro(credits, (Rectangle){0, 0, (float)credits.width, (float)credits.height},
                                (Rectangle){0, 0, w, h}, (Vector2){0, 0}, 0.0f, WHITE);
-
-                DrawText("Créditos", (int)w * 0.35, (int)h * 0.15, 150, WHITE);
-                switch (textoActual)
-                {
-                case 1:
-                    DrawText("Dead Pixel", (int)w * 0.35, (int)h * 0.45, 125, Fade(WHITE, transicion));
-                    duracion = 2.5;
-                    break;
-                case 2:
-                    DrawText("Dirección e Ilustración", (int)w * 0.20, (int)h * 0.40, 45, Fade(WHITE, transicion));
-                    DrawText("Cervantes Ávila Héctor\nValdez Salgado Derek Samuel", (int)w * 0.23, (int)h * 0.48, 75, Fade(WHITE, transicion));
-                    break;
-                case 3:
-                    DrawText("Arte Conceptual y Escenarios", (int)w * 0.20, (int)h * 0.40, 45, Fade(WHITE, transicion));
-                    DrawText("Cervantes Ávila Héctor", (int)w * 0.23, (int)h * 0.48, 75, Fade(WHITE, transicion));
-                    break;
-                case 4:
-                    DrawText("Diseño de Personajes y Sprites", (int)w * 0.20, (int)h * 0.40, 45, Fade(WHITE, transicion));
-                    DrawText("Cervantes Ávila Héctor\nHiguera Santiago Paola Berenice", (int)w * 0.23, (int)h * 0.48, 75, Fade(WHITE, transicion));
-                    break;
-                case 5:
-                    DrawText("Fondos e Interfaz", (int)w * 0.20, (int)h * 0.40, 45, Fade(WHITE, transicion));
-                    DrawText("Cervantes Ávila Héctor\nHiguera Santiago Paola Berenice", (int)w * 0.23, (int)h * 0.48, 75, Fade(WHITE, transicion));
-                    break;
-                case 6:
-                    DrawText("Escritura, Guiones y Diálogos", (int)w * 0.20, (int)h * 0.40, 45, Fade(WHITE, transicion));
-                    DrawText("Cervantes Ávila Héctor\nValdez Salgado Derek Samuel", (int)w * 0.23, (int)h * 0.48, 75, Fade(WHITE, transicion));
-                    break;
-                case 7:
-                    DrawText("Diseño, Programación y Mecánicas", (int)w * 0.20, (int)h * 0.40, 45, Fade(WHITE, transicion));
-                    DrawText("Cervantes Ávila Héctor\nValdez Salgado Derek Samuel", (int)w * 0.23, (int)h * 0.48, 75, Fade(WHITE, transicion));
-                    break;
-                case 8:
-                    DrawText("Diseño de Niveles y Sistemas", (int)w * 0.20, (int)h * 0.40, 45, Fade(WHITE, transicion));
-                    DrawText("Valdez Salgado Derek Samuel", (int)w * 0.23, (int)h * 0.48, 75, Fade(WHITE, transicion));
-                    break;
-                case 9:
-                    DrawText("Animación y Efectos Visuales", (int)w * 0.20, (int)h * 0.40, 45, Fade(WHITE, transicion));
-                    DrawText("Cervantes Ávila Héctor", (int)w * 0.23, (int)h * 0.48, 75, Fade(WHITE, transicion));
-                    break;
-                case 10:
-                    DrawText("Música y Efectos de Sonido", (int)w * 0.20, (int)h * 0.40, 45, Fade(WHITE, transicion));
-                    DrawText("Gómez Gutiérrez Diana Laura\nValdez Salgado Derek Samuel", (int)w * 0.23, (int)h * 0.48, 75, Fade(WHITE, transicion));
-                    break;
-                case 11:
-                    DrawText("Control de Calidad y Pruebas", (int)w * 0.20, (int)h * 0.40, 45, Fade(WHITE, transicion));
-                    DrawText("Valdez Salgado Derek Samuel", (int)w * 0.23, (int)h * 0.48, 75, Fade(WHITE, transicion));
-                    break;
-                case 12:
-                    DrawText("Documentación y Soporte", (int)w * 0.20, (int)h * 0.40, 45, Fade(WHITE, transicion));
-                    DrawText("Gómez Gutiérrez Diana Laura\nHiguera Santiago Paola Berenice", (int)w * 0.23, (int)h * 0.48, 75, Fade(WHITE, transicion));
-                    break;
-                case 13:
-                    DrawText("Agradecimientos especiales", (int)w * 0.20, (int)h * 0.40, 45, Fade(WHITE, transicion));
-                    DrawText("Mi papá\nMi mamá\nMi tío\nEl Vecino\nA Sheimbaun", (int)w * 0.23, (int)h * 0.48, 75, Fade(WHITE, transicion));
-                    break;
-                case 14:
-                    DrawText("Desarrolladores principales", (int)w * 0.20, (int)h * 0.40, 45, Fade(WHITE, transicion));
-                    DrawText("Cervantes Ávila Héctor\nHiguera Santiago Paola Berenice\nValdez Salgado Derek Samuel", (int)w * 0.23, (int)h * 0.48, 75, Fade(WHITE, transicion));
-                    duracion = 4.5;
-                    break;
-                case 15:
-                    DrawText("Muchas gracias por jugar nuestro juego", (int)w * 0.23, (int)h * 0.40, 45, Fade(WHITE, transicion));
-                    DrawText(":)", (int)w * 0.48, (int)h * 0.48, 75, Fade(WHITE, transicion));
-                    break;
-                default:
-                    DrawText("Presione TAB para salir.", (int)w * 0.23, (int)h * 0.40, 45, Fade(WHITE, transicion));
-                    break;
-                }
+                creditos(textoActual, &duracion, transicion);
             }
             else
             {
@@ -496,7 +527,7 @@ int main()
                         PauseMusicStream(snd.zom_corre);
                         ResumeMusicStream(snd.refugio_m);
                         UpdateMusicStream(snd.refugio_m);
-                        refugio(&band, &jugador, map, green, fondoRefugio);
+                        refugio(&band, &jugador, &map, green, fondoRefugio);
                     }
                     else
                     {
@@ -514,7 +545,7 @@ int main()
                             }
                             else
                             {
-                                nivel1(&band, &jugador, green, map, zom1, &zom);
+                                nivel1(&band, &jugador, green, &map, zom1, &zom);
                             }
                             break;
                         case 2:
@@ -558,6 +589,20 @@ int main()
                             }
                             break;
                         }
+                        if (band.batalla == 0)
+                        {
+                            Rectangle lata = {0.0f, 0.0f, (float)obst[0].width, (float)obst[0].height};   // Latas
+                            Rectangle llanta = {0.0f, 0.0f, (float)obst[1].width, (float)obst[1].height}; // Llanta
+                            Rectangle Pies = {0.0f, 0.0f, (float)obst[2].width, (float)obst[2].height};   // Piedras
+                            Rectangle Pie = {0.0f, 0.0f, (float)obst[3].width, (float)obst[3].height};    // Piedra
+                            Rectangle Mon = {0.0f, 0.0f, (float)obst[4].width, (float)obst[4].height};    // Moneda
+
+                            DrawTexturePro(obst[0], lata, map.obstc[0], Vector2{0.0f, 0.0f}, 0.0f, WHITE);
+                            DrawTexturePro(obst[1], llanta, map.obstc[1], Vector2{0.0f, 0.0f}, 0.0f, WHITE);
+                            DrawTexturePro(obst[2], Pies, map.obstc[2], Vector2{0.0f, 0.0f}, 0.0f, WHITE);
+                            DrawTexturePro(obst[3], Pie, map.obstc[3], Vector2{0.0f, 0.0f}, 0.0f, WHITE);
+                            DrawTexturePro(obst[4], Mon, map.obstc[4], Vector2{0.0f, 0.0f}, 0.0f, WHITE);
+                        }
                     }
                     DrawText(TextFormat("NIVEL %d", band.nivel), w * 0.89, 10, 50, WHITE);
                 }
@@ -567,7 +612,7 @@ int main()
                     // Rectangle sBlock = {0.0f, 0.0f, (float)pant_combate.bloque.width, (float)pant_combate.bloque.height};
                     // Rectangle dBlock = {w * 0.75f, h * 75.0f, (float)inv.width * 4, (float)inv.height * 4};
                     // DrawTexturePro(pant_combate.bloque, sBlock, dBlock, (Vector2){0.0f, 0.0f}, 0.0f, WHITE);
-                    inventario(&jugador, &band, inv, flecha);
+                    inventario(&jugador, &band, inv, cuadrito, &estado);
                 }
                 else
                 {
@@ -576,21 +621,18 @@ int main()
                         // Rectangle sBlock = {0.0f, 0.0f, (float)pant_combate.bloque.width, (float)pant_combate.bloque.height};
                         // Rectangle dBlock = {w * 0.75f, h * 0.75f, (w * 0.10f), (w * 0.10f)};
                         // DrawTexturePro(pant_combate.bloque, sBlock, dBlock, (Vector2){0.0f, 0.0f}, 0.0f, WHITE);
-                        inventario(&jugador, &band, cofre, flecha);
-                    }
-                    else // Mover objetos entre ambos inventarios (De global a local)
-                    {
+                        inventario(&jugador, &band, cofre, cuadrito, &estado);
                     }
                 }
 
-                if (IsKeyPressed(KEY_A))
+                /*if (IsKeyPressed(KEY_A))
                 {
                     jugador.arma_actv += 1;
                     if (jugador.arma_actv > 8)
                     {
                         jugador.arma_actv = 0;
                     }
-                }
+                }*/
                 // Bandera de inventario y pausa anidadas.
                 if (band.inv != 0)
                 {
@@ -602,6 +644,7 @@ int main()
                         }
                         band.inv = 0;
                         band.pausa = 0;
+                        band.menu = 0;
                     }
                 }
                 else
@@ -644,7 +687,10 @@ int main()
                 DrawTexturePro(jugador.relleno, ini, fin, (Vector2){0.0f, 0.0f}, 0.0f, WHITE);
                 DrawTexturePro(jugador.bolsa_m, emp, term, (Vector2){0.0f, 0.0f}, 0.0f, WHITE);
                 DrawTexturePro(pant_combate.bloque, sourceBlock, destBlock, (Vector2){0.0f, 0.0f}, 0.0f, WHITE);
-                DrawTexturePro(armas[jugador.arma_actv].icono, sourceArma, destinArma, (Vector2){0.0f, 0.0f}, 0.0f, WHITE);
+                if (jugador.arma_actv != 1)
+                {
+                    DrawTexturePro(armas[jugador.arma_actv].icono, sourceArma, destinArma, (Vector2){0.0f, 0.0f}, 0.0f, WHITE);
+                }
                 sprintf(mon, "X %d", jugador.dinero);
                 DrawText(mon, 110, 120, 45, WHITE);
                 DrawText("Tecla A para cambiar de arma.", w * 0.70, h * 0.95, 35, WHITE);
@@ -654,6 +700,52 @@ int main()
                 }
             }
         }
+        EndDrawing();
+    }
+
+    band.main = 0;
+
+    while (!WindowShouldClose() && band.main != 5)
+    {
+        BeginDrawing();
+
+        // DIBUJO CUADRO DE FONDO PARA TEXTOS
+        Rectangle sourceBlock = {0.0f, 0.0f, (float)pant_combate.bloque.width, (float)pant_combate.bloque.height};
+        Rectangle destBlock1 = {w * 0.200f, h * 0.45f, 450.0f, 350.0f};
+        Rectangle destBlock2 = {w * 0.550f, h * 0.45f, 450.0f, 350.0f};
+
+        DrawTexturePro(credits, (Rectangle){0, 0, (float)credits.width, (float)credits.height},
+                       (Rectangle){0, 0, w, h}, (Vector2){0, 0}, 0.0f, WHITE);
+        DrawTexturePro(pant_combate.bloque, sourceBlock, destBlock1, (Vector2){0.0f, 0.0f}, 0.0f, WHITE);
+        DrawTexturePro(pant_combate.bloque, sourceBlock, destBlock2, (Vector2){0.0f, 0.0f}, 0.0f, WHITE);
+
+        if (IsKeyPressed(KEY_G))
+        {
+            band.main = 2;
+        }
+        else
+        {
+            if (IsKeyPressed(KEY_ENTER))
+            {
+                band.main = 5;
+            }
+        }
+
+        if (band.main == 2)
+        {
+            DrawText("Seleccione dónde guardar la partida:", (int)w * 0.15, (int)h * 0.15, 70, WHITE);
+            // DrawText(" Nueva\nPartida", (int)w * 0.219, (int)h * 0.52, 100, WHITE);
+            DrawText("Nivel: 5\nVida: 100\nMonedas: 100\nProgreso: 100%", (int)w * 0.219, (int)h * 0.52, 50, WHITE);
+            DrawText("Nivel: 5\nVida: 100\nMonedas: 100\nProgreso: 100%", (int)w * 0.570, (int)h * 0.52, 50, WHITE);
+            // DrawText(" Nueva\nPartida", (int)w * 0.570, (int)h * 0.52, 100, WHITE);
+        }
+        else
+        {
+            DrawText("¿Desea guardar la partida?", (int)w * 0.125, (int)h * 0.15, 100, WHITE);
+            DrawText("Sí", (int)w * 0.28, (int)h * 0.55, 150, WHITE);
+            DrawText("No", (int)w * 0.625, (int)h * 0.55, 150, WHITE);
+        }
+
         EndDrawing();
     }
 
@@ -673,6 +765,7 @@ int main()
     UnloadTexture(ajustes.vol);
     UnloadTexture(back_menu);
     UnloadTexture(map.fondo);
+    UnloadTexture(credits);
     UnloadMusicStream(snd.menu);
     UnloadMusicStream(snd.refugio_m);
     UnloadMusicStream(snd.zom_corre);
@@ -745,6 +838,89 @@ void menu_principal(Vector2 *posf, sTband *band, Color green, Texture2D flecha, 
     // Dibujar el sprite usando DrawTextureRec en lugar de DrawCircle
     Vector2 origin = {0.0f, 0.0f};
     DrawTexturePro(flecha, sourceRec, destRec, origin, 0.0f, WHITE);
+}
+//*********************************************************************
+void creditos(int textoActual, float *duracion, float transicion)
+{
+    float w = (float)GetScreenWidth();
+    float h = (float)GetScreenHeight();
+
+    DrawText("Créditos", (int)w * 0.35, (int)h * 0.15, 150, WHITE);
+    switch (textoActual)
+    {
+    case 1:
+        DrawText("Dead Pixel", (int)w * 0.35, (int)h * 0.45, 125, Fade(WHITE, transicion));
+        *duracion = 2.5f;
+        break;
+    case 2:
+        DrawText("Dirección e Ilustración", (int)w * 0.20, (int)h * 0.40, 45, Fade(WHITE, transicion));
+        DrawText("Cervantes Ávila Héctor\nValdez Salgado Derek Samuel", (int)w * 0.23, (int)h * 0.48, 75, Fade(WHITE, transicion));
+        break;
+    case 3:
+        DrawText("Arte Conceptual y Escenarios", (int)w * 0.20, (int)h * 0.40, 45, Fade(WHITE, transicion));
+        DrawText("Cervantes Ávila Héctor", (int)w * 0.23, (int)h * 0.48, 75, Fade(WHITE, transicion));
+        break;
+    case 4:
+        DrawText("Diseño de Personajes y Sprites", (int)w * 0.20, (int)h * 0.40, 45, Fade(WHITE, transicion));
+        DrawText("Cervantes Ávila Héctor\nHiguera Santiago Paola Berenice", (int)w * 0.23, (int)h * 0.48, 75, Fade(WHITE, transicion));
+        break;
+    case 5:
+        DrawText("Fondos e Interfaz", (int)w * 0.20, (int)h * 0.40, 45, Fade(WHITE, transicion));
+        DrawText("Cervantes Ávila Héctor\nHiguera Santiago Paola Berenice", (int)w * 0.23, (int)h * 0.48, 75, Fade(WHITE, transicion));
+        break;
+    case 6:
+        DrawText("Escritura, Guiones y Diálogos", (int)w * 0.20, (int)h * 0.40, 45, Fade(WHITE, transicion));
+        DrawText("Cervantes Ávila Héctor\nValdez Salgado Derek Samuel", (int)w * 0.23, (int)h * 0.48, 75, Fade(WHITE, transicion));
+        break;
+    case 7:
+        DrawText("Diseño, Programación y Mecánicas", (int)w * 0.20, (int)h * 0.40, 45, Fade(WHITE, transicion));
+        DrawText("Cervantes Ávila Héctor\nValdez Salgado Derek Samuel", (int)w * 0.23, (int)h * 0.48, 75, Fade(WHITE, transicion));
+        break;
+    case 8:
+        DrawText("Diseño de Niveles y Sistemas", (int)w * 0.20, (int)h * 0.40, 45, Fade(WHITE, transicion));
+        DrawText("Valdez Salgado Derek Samuel", (int)w * 0.23, (int)h * 0.48, 75, Fade(WHITE, transicion));
+        break;
+    case 9:
+        DrawText("Animación y Efectos Visuales", (int)w * 0.20, (int)h * 0.40, 45, Fade(WHITE, transicion));
+        DrawText("Cervantes Ávila Héctor", (int)w * 0.23, (int)h * 0.48, 75, Fade(WHITE, transicion));
+        break;
+    case 10:
+        DrawText("Música y Efectos de Sonido", (int)w * 0.20, (int)h * 0.40, 45, Fade(WHITE, transicion));
+        DrawText("Gómez Gutiérrez Diana Laura\nValdez Salgado Derek Samuel", (int)w * 0.23, (int)h * 0.48, 75, Fade(WHITE, transicion));
+        break;
+    case 11:
+        DrawText("Control de Calidad y Pruebas", (int)w * 0.20, (int)h * 0.40, 45, Fade(WHITE, transicion));
+        DrawText("Valdez Salgado Derek Samuel", (int)w * 0.23, (int)h * 0.48, 75, Fade(WHITE, transicion));
+        break;
+    case 12:
+        DrawText("Documentación y Soporte", (int)w * 0.20, (int)h * 0.40, 45, Fade(WHITE, transicion));
+        DrawText("Gómez Gutiérrez Diana Laura\nHiguera Santiago Paola Berenice", (int)w * 0.23, (int)h * 0.48, 75, Fade(WHITE, transicion));
+        break;
+    case 13:
+        DrawText("Agradecimientos especiales a soporte emocional", (int)w * 0.20, (int)h * 0.40, 45, Fade(WHITE, transicion));
+        DrawText("Lic. Michiberto\nBibi\nPaty\nManzana Avi\nNasus", (int)w * 0.23, (int)h * 0.48, 75, Fade(WHITE, transicion));
+        break;
+    case 14:
+        DrawText("Agradecimientos especiales a testers", (int)w * 0.20, (int)h * 0.40, 45, Fade(WHITE, transicion));
+        DrawText("Fimbres Michelle\nFragoso Allan\nValdez Set\nValdez Galileo", (int)w * 0.23, (int)h * 0.48, 75, Fade(WHITE, transicion));
+        break;
+    case 15:
+        DrawText("Agradecimientos especiales por soporte técnico", (int)w * 0.20, (int)h * 0.40, 45, Fade(WHITE, transicion));
+        DrawText("Cervantes Ávila Héctor\nHiguera Santiago Paola Berenice\nValdez Salgado Derek Samuel", (int)w * 0.23, (int)h * 0.48, 75, Fade(WHITE, transicion));
+        break;
+    case 16:
+        DrawText("Desarrolladores principales", (int)w * 0.20, (int)h * 0.40, 45, Fade(WHITE, transicion));
+        DrawText("Cervantes Ávila Héctor\nHiguera Santiago Paola Berenice\nValdez Salgado Derek Samuel", (int)w * 0.23, (int)h * 0.48, 75, Fade(WHITE, transicion));
+        *duracion = 4.5f;
+        break;
+    case 17:
+        DrawText("Muchas gracias por jugar nuestro juego", (int)w * 0.23, (int)h * 0.40, 45, Fade(WHITE, transicion));
+        DrawText(":)", (int)w * 0.48, (int)h * 0.48, 75, Fade(WHITE, transicion));
+        break;
+    default:
+        DrawText("Presione TAB para salir.", (int)w * 0.23, (int)h * 0.40, 45, Fade(WHITE, transicion));
+        break;
+    }
 }
 //*********************************************************************
 void menu_ajustes(sTajuste *ajustes, int *pausa)
@@ -953,16 +1129,21 @@ void menu_interno(sTband *band, Texture2D menu, Texture2D flecha)
     }
 }
 //*********************************************************************
-void refugio(sTband *band, sTplayer *jugador, sTmapa map, Color green, Texture2D fondoRefugio)
+void refugio(sTband *band, sTplayer *jugador, sTmapa *map, Color green, Texture2D fondoRefugio)
 {
     float w = (float)GetScreenWidth();
     float h = (float)GetScreenHeight();
     float anchoJ = 50.0f;
     float altoJ = 80.0f;
 
+    map->msbloq = 2;
+
     if (!band->pausa)
     {
-        mov_jugador_colision(&(jugador->pos), map.paredes, map.mParedes);
+        if (!band->inv)
+        {
+            mov_jugador_colision(&(jugador->pos), map->paredes, map->mParedes, map->sBloq, 0);
+        }
     }
 
     // 2. Zona de salida en la parte inferior para regresar a la calle (Nivel 1)
@@ -1011,45 +1192,116 @@ void refugio(sTband *band, sTplayer *jugador, sTmapa map, Color green, Texture2D
     DrawTexturePro(jugador->player, sourceRec, destRec, (Vector2){0.0f, 0.0f}, 0.0f, WHITE);
 
     DrawText("ZONA SEGURA - REFUGIO", 30, h * 0.95, 30, GREEN);
-
-    // DrawRectangleLinesEx(tienda, 3.0f, GREEN);
-    // DrawRectangleLinesEx(inventario, 3.0f, GREEN);
-
-    // (Opcional) Ver el rectángulo verde de salida del refugio
-    // DrawRectangleLinesEx(entradaRefugio, 3.0f, GREEN);
-    // DrawRectangleLinesEx(salidaRefugio, 3.0f, GREEN);
 }
 //*********************************************************************
-void inventario(sTplayer *jugador, sTband *band, Texture2D inv, Texture2D flecha)
+void inventario(sTplayer *jugador, sTband *band, Texture2D inv, Texture2D cuadrito, EstadoBatalla *estado)
 {
     float w = (float)GetScreenWidth();
-    // float h = (float)GetScreenHeight();
+    float h = (float)GetScreenHeight();
+    Vector2 pos = {0.0f, 0.0f};
+    int esp = 0;
 
     Rectangle sourceBackground = {0.0f, 0.0f, (float)inv.width, (float)inv.height};
     Rectangle destBackground = {w * 0.22f, 0.0f, (float)inv.width * 5, (float)inv.height * 5};
+    Rectangle sourceC;
+    Rectangle destC;
 
     if (band->inv == 1)
     {
         sourceBackground = {0.0f, 0.0f, (float)inv.width, (float)inv.height};
         destBackground = {w * 0.28f, 0.0f, (float)inv.width * 5, (float)inv.height * 5};
+        mov_cuadrito_moch(band);
+        sourceC = {0.0f, 0.0f, (float)cuadrito.width, (float)cuadrito.height};
+        destC = {w * 0.360f + ((band->menu % 4) * 155.5f), h * 0.170f + ((band->menu / 4) * 155.5f), 138.50f, 138.50f};
+
+        if (IsKeyPressed(KEY_ENTER))
+        {
+            if (jugador->mochila[band->menu] != 0)
+            {
+                if (jugador->mochila[band->menu] == 8)
+                {
+                    if (jugador->vida < (jugador->vida_max - 10))
+                    {
+                        jugador->vida += 10;
+                    }
+                    else
+                    {
+                        if (jugador->vida < jugador->vida_max)
+                        {
+                            jugador->vida = jugador->vida_max;
+                        }
+                    }
+                    jugador->mochila[band->menu] = 0;
+                }
+                if (band->batalla != 0)
+                {
+                    band->inv = 0;
+                    *estado = BATALLA_ANIM_ENEMIGO;
+                }
+            }
+        }
+    }
+    else
+    {
+        mov_cuadrito_cof(band); // Mov otros cuadritos de inv fijoooo falta editar
+        sourceC = {0.0f, 0.0f, (float)cuadrito.width, (float)cuadrito.height};
+        destC = {w * 0.270f + ((band->menu % 6) * 155.5f), h * 0.170f + ((band->menu / 6) * 155.5f), 138.50f, 138.50f};
     }
 
     Vector2 origen = {0.0f, 0.0f};
     DrawTexturePro(inv, sourceBackground, destBackground, origen, 0.0f, WHITE);
+
+    for (int i = 0; i < 4; i++)
+    {
+        if (band->inv == 2)
+        {
+            for (int j = 0; j < 6; j++)
+            {
+                Rectangle block = {w * 0.273f + pos.x, h * 0.175f + pos.y, 126.50f, 126.50f};
+                DrawRectangleLinesEx(block, 3.0f, GREEN);
+                if (jugador->cofre[esp] != 0)
+                {
+                    Rectangle iniItem = {0.0f, 0.0f, (float)jugador->item[jugador->cofre[esp]].width, (float)jugador->item[jugador->cofre[esp]].height};
+                    DrawTexturePro(jugador->item[jugador->cofre[esp]], iniItem, block, Vector2{0.0f, 0.0f}, 0.0f, WHITE);
+                }
+                pos.x += 155.50f;
+                esp++;
+            }
+        }
+        else
+        {
+            for (int j = 0; j < 4; j++)
+            {
+                Rectangle block = {w * 0.363f + pos.x, h * 0.175f + pos.y, 126.50f, 126.50f};
+                if (jugador->mochila[esp] != 0)
+                {
+                    Rectangle iniItem = {0.0f, 0.0f, (float)jugador->item[jugador->mochila[esp]].width, (float)jugador->item[jugador->mochila[esp]].height};
+                    DrawTexturePro(jugador->item[jugador->mochila[esp]], iniItem, block, Vector2{0.0f, 0.0f}, 0.0f, WHITE);
+                }
+                pos.x += 155.50f;
+                esp++;
+            }
+        }
+        pos.x = 0;
+        pos.y += 155.50f;
+    }
+    DrawTexturePro(cuadrito, sourceC, destC, origen, 0.0f, WHITE);
     // DrawText("PRESIONE TAB\nPARA SALIR", (int)(w * 0.75f), (int)(h * 0.75f), 45, BLACK);
 }
 //*********************************************************************
-void nivel1(sTband *band, sTplayer *jugador, Color green, sTmapa map, sTenemy zombie[], int *zom)
+void nivel1(sTband *band, sTplayer *jugador, Color green, sTmapa *map, sTenemy zombie[], int *zom)
 {
-    float w = (float)GetScreenWidth();
-    float h = (float)GetScreenHeight();
+    Rectangle ab = {0.0f, 0.0f, (float)map->camion.width, (float)map->camion.height};
 
-    Rectangle ab = {0.0f, 0.0f, (float)map.camion.width, (float)map.camion.height};                       // Abajo
-    Rectangle destAb = {w * 0.38f, h * 0.75f, (float)map.camion.width * 7, (float)map.camion.height * 7}; // camion
+    map->msbloq = nivel_general(band, jugador, green, *map, zombie, zom);
 
-    nivel_general(band, jugador, green, map, zombie, zom);
+    if(map->msbloq == 4)
+    {
+        DrawTexturePro(map->camion, ab, map->sBloq[3], Vector2{0.0f, 0.0f}, 0.0f, WHITE);
+    }
 
-    DrawTexturePro(map.camion, ab, destAb, Vector2{0.0f, 0.0f}, 0.0f, WHITE);
+    DrawTexturePro(map->camion, ab, map->sBloq[2], Vector2{0.0f, 0.0f}, 0.0f, WHITE);
+    
     DrawText("MISION: ENCUENTRA EL ARMA", 30, GetScreenHeight() * 0.95, 30, WHITE);
 }
 //*********************************************************************
@@ -1081,7 +1333,7 @@ void nivel5(sTband *band, sTplayer *jugador, Color green, sTmapa map, sTenemy zo
     if (!band->pausa)
     {
         // Movimientos de jugador y zombis
-        mov_jugador_colision(&(jugador->pos), map.paredes, map.mParedes);
+        mov_jugador_colision(&(jugador->pos), map.paredes, map.mParedes, map.sBloq, map.msbloq);
 
         for (int i = 0; i < 6; i++)
         {
@@ -1099,6 +1351,7 @@ void nivel5(sTband *band, sTplayer *jugador, Color green, sTmapa map, sTenemy zo
     float nuevoAncho = 50.0f;
     float nuevoAlto = 80.0f;
     Rectangle destRec = {jugador->pos.x, jugador->pos.y, nuevoAncho, nuevoAlto};
+    Rectangle ab = {0.0f, 0.0f, (float)map.camion.width, (float)map.camion.height};
 
     Rectangle sourceBackground = {0.0f, 0.0f, (float)map.fondo.width, (float)map.fondo.height};
     Rectangle destBackground = {0.0f, 0.0f, w, h};
@@ -1174,6 +1427,8 @@ void nivel5(sTband *band, sTplayer *jugador, Color green, sTmapa map, sTenemy zo
             }
         }
     }
+
+    DrawTexturePro(map.camion, ab, map.sBloq[3], Vector2{0.0f, 0.0f}, 0.0f, WHITE);
 
     DrawText("MISION: SOBREVIVE AL JEFE", 30, h * 0.95, 30, WHITE);
 }
