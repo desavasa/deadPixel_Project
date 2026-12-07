@@ -6,8 +6,8 @@
 
 // Prototipos
 void inicio(sTband *band, int textoActual, float transicion, Texture2D historia[]);
-void pasarDatos(sTband *band, sTplayer *jugador, sTajuste *ajustes, sTguard datos);
-void guardarDatos(sTband band, sTplayer jugador, sTajuste ajustes, sTguard *datos);
+void pasarDatos(sTband *band, sTplayer *jugador, sTajuste *ajustes, sTmapa *map, sTguard datos);
+void guardarDatos(sTband band, sTplayer jugador, sTajuste ajustes, sTmapa map, sTguard *datos);
 void menu_principal(Vector2 *posf, sTband *band, Color green, Texture2D flecha, Texture2D background);
 void creditos(int textoActual, float *duracion, float transicion);
 void menu_ajustes(sTajuste *ajustes, int *pausa);
@@ -464,7 +464,7 @@ int main()
                 if (arch1)
                 {
                     fread(&datos1, sizeof(sTguard), 1, arch1);
-                    DrawText(TextFormat("Nivel: %d\nVida: %d\nMonedas: %d\nProgreso: %d%", datos1.nivel, datos1.vida, datos1.dinero, datos1.progreso), (int)w * 0.219, (int)h * 0.52, 50, WHITE);
+                    DrawText(TextFormat("Nivel: %d\nVida: %d\nMonedas: %d\nProgreso: %d%%", datos1.nivel, datos1.vida, datos1.dinero, datos1.progreso), (int)w * 0.219, (int)h * 0.52, 50, WHITE);
                     fclose(arch1);
                 }
                 else
@@ -476,7 +476,7 @@ int main()
                 if (arch2)
                 {
                     fread(&datos2, sizeof(sTguard), 1, arch2);
-                    DrawText(TextFormat("Nivel: %d\nVida: %d\nMonedas: %d\nProgreso: %d%", datos2.nivel, datos2.vida, datos2.dinero, datos2.progreso), (int)w * 0.570, (int)h * 0.52, 50, WHITE);
+                    DrawText(TextFormat("Nivel: %d\nVida: %d\nMonedas: %d\nProgreso: %d%%", datos2.nivel, datos2.vida, datos2.dinero, datos2.progreso), (int)w * 0.570, (int)h * 0.52, 50, WHITE);
                     fclose(arch2);
                 }
                 else
@@ -489,7 +489,7 @@ int main()
                 {
                     if (datos1.nivel != 0)
                     {
-                        pasarDatos(&band, &jugador, &ajustes, datos1);
+                        pasarDatos(&band, &jugador, &ajustes, &map, datos1);
                         SetMasterVolume(ajustes.volumen);
                     }
                     else
@@ -503,7 +503,7 @@ int main()
                     {
                         if (datos2.nivel != 0)
                         {
-                            pasarDatos(&band, &jugador, &ajustes, datos2);
+                            pasarDatos(&band, &jugador, &ajustes, &map, datos2);
                             SetMasterVolume(ajustes.volumen);
                         }
                         else
@@ -811,7 +811,7 @@ int main()
     }
 
     sTguard datos;
-    guardarDatos(band, jugador, ajustes, &datos);
+    guardarDatos(band, jugador, ajustes, map, &datos);
     band.main = 0;
 
     while (!WindowShouldClose() && band.main != 5)
@@ -841,7 +841,7 @@ int main()
             if (arch1)
             {
                 fread(&datos1, sizeof(sTguard), 1, arch1);
-                DrawText(TextFormat("Nivel: %d\nVida: %d\nMonedas: %d\nProgreso: %d%", datos1.nivel, datos1.vida, datos1.dinero, datos1.progreso), (int)w * 0.219, (int)h * 0.52, 50, WHITE);
+                DrawText(TextFormat("Nivel: %d\nVida: %d\nMonedas: %d\nProgreso: %d%%", datos1.nivel, datos1.vida, datos1.dinero, datos1.progreso), (int)w * 0.219, (int)h * 0.52, 50, WHITE);
                 fclose(arch1);
             }
             else
@@ -853,7 +853,7 @@ int main()
             if (arch2)
             {
                 fread(&datos2, sizeof(sTguard), 1, arch2);
-                DrawText(TextFormat("Nivel: %d\nVida: %d\nMonedas: %d\nProgreso: %d%", datos2.nivel, datos2.vida, datos2.dinero, datos2.progreso), (int)w * 0.570, (int)h * 0.52, 50, WHITE);
+                DrawText(TextFormat("Nivel: %d\nVida: %d\nMonedas: %d\nProgreso: %d%%", datos2.nivel, datos2.vida, datos2.dinero, datos2.progreso), (int)w * 0.570, (int)h * 0.52, 50, WHITE);
                 fclose(arch2);
             }
             else
@@ -1012,7 +1012,7 @@ void inicio(sTband *band, int textoActual, float transicion, Texture2D historia[
     }
 }
 //*********************************************************************
-void pasarDatos(sTband *band, sTplayer *jugador, sTajuste *ajustes, sTguard datos)
+void pasarDatos(sTband *band, sTplayer *jugador, sTajuste *ajustes, sTmapa *map, sTguard datos)
 {
     jugador->vida_max = datos.vida_max;
     jugador->vida = datos.vida;
@@ -1042,9 +1042,10 @@ void pasarDatos(sTband *band, sTplayer *jugador, sTajuste *ajustes, sTguard dato
     band->batalla = datos.batalla;
     band->menu = datos.menu;
     band->inv = datos.inv;
+    map->msbloq = datos.msbloq;
 }
 //*********************************************************************
-void guardarDatos(sTband band, sTplayer jugador, sTajuste ajustes, sTguard *datos)
+void guardarDatos(sTband band, sTplayer jugador, sTajuste ajustes, sTmapa map, sTguard *datos)
 {
     datos->vida_max = jugador.vida_max;
     datos->vida = jugador.vida;
@@ -1078,6 +1079,7 @@ void guardarDatos(sTband band, sTplayer jugador, sTajuste ajustes, sTguard *dato
     datos->batalla = band.batalla;
     datos->menu = band.menu;
     datos->inv = 0;
+    datos->msbloq = map.msbloq;
 }
 //*********************************************************************
 void menu_principal(Vector2 *posf, sTband *band, Color green, Texture2D flecha, Texture2D background)
@@ -1440,7 +1442,7 @@ void refugio(sTband *band, sTplayer *jugador, sTmapa *map, Color green, Texture2
         {
             if (CheckCollisionRecs(destRec, tienda))
             {
-                band->main = 3;
+                //band->main = 5;
             }
             else
             {
@@ -1569,6 +1571,10 @@ void nivel1(sTband *band, sTplayer *jugador, Color green, sTmapa *map, sTenemy z
     {
         jugador->progreso += 20;
         jugador->niveles[0] = 1;
+        for (int r = 0; r < 5; r++)
+        {
+            band->obst[r] = 1;
+        }
     }
 
     if (map->msbloq == 4)
@@ -1587,6 +1593,10 @@ void nivel2(sTband *band, sTplayer *jugador, Color green, sTmapa map, sTenemy zo
     {
         jugador->progreso += 20;
         jugador->niveles[1] = 1;
+        for (int r = 0; r < 5; r++)
+        {
+            band->obst[r] = 1;
+        }
     }
 
     nivel_general(band, jugador, green, map, zombie, zom);
@@ -1598,6 +1608,10 @@ void nivel3(sTband *band, sTplayer *jugador, Color green, sTmapa map, sTenemy zo
     {
         jugador->progreso += 20;
         jugador->niveles[2] = 1;
+        for (int r = 0; r < 5; r++)
+        {
+            band->obst[r] = 1;
+        }
     }
 
     nivel_general(band, jugador, green, map, zombie, zom);
@@ -1609,6 +1623,10 @@ void nivel4(sTband *band, sTplayer *jugador, Color green, sTmapa map, sTenemy zo
     {
         jugador->progreso += 20;
         jugador->niveles[3] = 1;
+        for (int r = 0; r < 5; r++)
+        {
+            band->obst[r] = 1;
+        }
     }
 
     nivel_general(band, jugador, green, map, zombie, zom);
@@ -1625,6 +1643,10 @@ void nivel5(sTband *band, sTplayer *jugador, Color green, sTmapa map, sTenemy zo
     {
         jugador->progreso += 20;
         jugador->niveles[4] = 1;
+        for (int r = 0; r < 5; r++)
+        {
+            band->obst[r] = 1;
+        }
     }
 
     if (!band->pausa)

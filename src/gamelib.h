@@ -197,6 +197,7 @@ typedef struct _guardado
     int inv;
     int pausa;
     int obst[5]; //sTband band
+    int msbloq; // sTmapa map
 } sTguard;
 
 // PROTOTIPOS
