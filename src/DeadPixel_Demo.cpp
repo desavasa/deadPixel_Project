@@ -460,7 +460,7 @@ int main()
                 // Chequeo de archivos
                 DrawText("Seleccione la partida a cargar:", (int)w * 0.15, (int)h * 0.15, 70, WHITE);
 
-                arch1 = fopen("partida1", "rb");
+                arch1 = fopen("partida1.dll", "rb");
                 if (arch1)
                 {
                     fread(&datos1, sizeof(sTguard), 1, arch1);
@@ -472,7 +472,7 @@ int main()
                     DrawText(" Nueva\nPartida", (int)w * 0.219, (int)h * 0.52, 100, WHITE);
                 }
 
-                arch2 = fopen("partida2", "rb");
+                arch2 = fopen("partida2.dll", "rb");
                 if (arch2)
                 {
                     fread(&datos2, sizeof(sTguard), 1, arch2);
@@ -837,7 +837,7 @@ int main()
             DrawText("Seleccione dónde guardar la partida:", (int)w * 0.15, (int)h * 0.15, 70, WHITE);
 
             // Chequeo de archivos
-            arch1 = fopen("partida1", "rb");
+            arch1 = fopen("partida1.dll", "rb");
             if (arch1)
             {
                 fread(&datos1, sizeof(sTguard), 1, arch1);
@@ -849,7 +849,7 @@ int main()
                 DrawText(" Nueva\nPartida", (int)w * 0.219, (int)h * 0.52, 100, WHITE);
             }
 
-            arch2 = fopen("partida2", "rb");
+            arch2 = fopen("partida2.dll", "rb");
             if (arch2)
             {
                 fread(&datos2, sizeof(sTguard), 1, arch2);
@@ -863,7 +863,7 @@ int main()
 
             if (IsKeyPressed(KEY_LEFT))
             {
-                arch1 = fopen("partida1", "wb");
+                arch1 = fopen("partida1.dll", "wb");
                 if (arch1)
                 {
                     fwrite(&datos, sizeof(sTguard), 1, arch1);
@@ -875,7 +875,7 @@ int main()
             {
                 if (IsKeyPressed(KEY_RIGHT))
                 {
-                    arch2 = fopen("partida2", "wb");
+                    arch2 = fopen("partida2.dll", "wb");
                     if (arch2)
                     {
                         fwrite(&datos, sizeof(sTguard), 1, arch2);
@@ -902,7 +902,7 @@ int main()
                 }
             }
         }
-        DrawText("Presione (<-) o (->) para elegir", (int)w * 0.15, (int)h * 0.80, 70, WHITE);
+        DrawText("Presione (<-) o (->) para elegir", (int)w * 0.2, (int)h * 0.80, 70, WHITE);
 
         EndDrawing();
     }
@@ -1071,13 +1071,13 @@ void guardarDatos(sTband band, sTplayer jugador, sTajuste ajustes, sTguard *dato
     datos->volumen = ajustes.volumen;
     datos->brill = ajustes.brill;
 
-    datos->main = band.main;
+    datos->main = 2;
+    datos->pausa = 0;
     datos->nivel = band.nivel;
     datos->refugio = band.refugio;
     datos->batalla = band.batalla;
     datos->menu = band.menu;
-    datos->inv = band.inv;
-    datos->pausa = band.pausa;
+    datos->inv = 0;
 }
 //*********************************************************************
 void menu_principal(Vector2 *posf, sTband *band, Color green, Texture2D flecha, Texture2D background)
