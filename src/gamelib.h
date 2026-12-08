@@ -196,8 +196,8 @@ typedef struct _guardado
     int menu;
     int inv;
     int pausa;
-    int obst[5]; //sTband band
-    int msbloq; // sTmapa map
+    int obst[5]; // sTband band
+    int msbloq;  // sTmapa map
 } sTguard;
 
 // PROTOTIPOS
@@ -422,7 +422,7 @@ void mov_flechita(Vector2 *posf, sTband *band)
     {
         if (band->menu == 1)
         {
-            if(band->nivel == 0)
+            if (band->nivel == 0)
             {
                 band->main = 1;
             }
@@ -658,7 +658,7 @@ void ataque_jugador(sTplayer *jugador, sTenemy *zombie, sTitem armas[])
 void ataque_enemigo(sTplayer *jugador, sTenemy *zombie, float *flash)
 {
     int dano;
-    dano = zombie->ataque + GetRandomValue(0, 7);
+    dano = zombie->ataque + GetRandomValue(0, 5);
     jugador->vida -= dano;
     PlaySound(jugador->zom_hit);
     jugador->timerDano = 0.45f; // activa parpadero
@@ -857,37 +857,85 @@ void batalla(Vector2 *posf, sTband *band, Color green, Texture2D flecha, sTplaye
     }
     case BATALLA_ANIM_ENEMIGO:
     {
-        if (timerContraataque < 0.6f)
+        if (*zombie_activo > 6)
         {
-            timerContraataque += dt;
-            if (timerContraataque >= 0.6f)
+            if (GetRandomValue(0, 1))
             {
-                an_batalla(&animaciones[2]); // Arranca la animación del zarpazo/mordida
+                if (timerContraataque < 0.6f)
+                {
+                    timerContraataque += dt;
+                    if (timerContraataque >= 0.6f)
+                    {
+                        an_batalla(&animaciones[2]); // Arranca la animación del zarpazo/mordida
+                    }
+                }
+                else
+                {
+                    if (reproducir_animacion(&animaciones[2], rectJugador))
+                    {
+                        ataque_enemigo(jugador, enemigo, &flash);
+                        timerContraataque = 0.0f;
+
+                        if (jugador->vida <= 0)
+                        {
+                            jugador->vida = jugador->vida_max;
+                            jugador->timerDano = 0.0f;
+                            jugador->timerAtaque = 0.0f;
+                            flash = 0.0f;
+                            band->main = 4;    // Pantalla Game Over
+                            band->batalla = 0; // Fin de batalla
+                            band->pausa = 0;   // Sin pausa
+                            jugador->pos.x = GetScreenWidth() / 2.0f;
+                            jugador->pos.y = GetScreenHeight() / 2.0f;
+                            *estado = BATALLA_MENU;
+                        }
+                        else
+                        {
+                            *estado = BATALLA_MENU;
+                        }
+                    }
+                }
+            }
+            else
+            {
+                enemigo->vida += 15;
+                *estado = BATALLA_MENU;
             }
         }
         else
         {
-            if (reproducir_animacion(&animaciones[2], rectJugador))
+            if (timerContraataque < 0.6f)
             {
-                ataque_enemigo(jugador, enemigo, &flash);
-                timerContraataque = 0.0f;
-
-                if (jugador->vida <= 0)
+                timerContraataque += dt;
+                if (timerContraataque >= 0.6f)
                 {
-                    jugador->vida = jugador->vida_max;
-                    jugador->timerDano = 0.0f;
-                    jugador->timerAtaque = 0.0f;
-                    flash = 0.0f;
-                    band->main = 4;    // Pantalla Game Over
-                    band->batalla = 0; // Fin de batalla
-                    band->pausa = 0;   // Sin pausa
-                    jugador->pos.x = GetScreenWidth() / 2.0f;
-                    jugador->pos.y = GetScreenHeight() / 2.0f;
-                    *estado = BATALLA_MENU;
+                    an_batalla(&animaciones[2]); // Arranca la animación del zarpazo/mordida
                 }
-                else
+            }
+            else
+            {
+                if (reproducir_animacion(&animaciones[2], rectJugador))
                 {
-                    *estado = BATALLA_MENU;
+                    ataque_enemigo(jugador, enemigo, &flash);
+                    timerContraataque = 0.0f;
+
+                    if (jugador->vida <= 0)
+                    {
+                        jugador->vida = jugador->vida_max;
+                        jugador->timerDano = 0.0f;
+                        jugador->timerAtaque = 0.0f;
+                        flash = 0.0f;
+                        band->main = 4;    // Pantalla Game Over
+                        band->batalla = 0; // Fin de batalla
+                        band->pausa = 0;   // Sin pausa
+                        jugador->pos.x = GetScreenWidth() / 2.0f;
+                        jugador->pos.y = GetScreenHeight() / 2.0f;
+                        *estado = BATALLA_MENU;
+                    }
+                    else
+                    {
+                        *estado = BATALLA_MENU;
+                    }
                 }
             }
         }
@@ -905,10 +953,16 @@ void batalla(Vector2 *posf, sTband *band, Color green, Texture2D flecha, sTplaye
                     enemigo->status = 0;
                     enemigo->timerDano = 0.0f;
                     flash = 0.0f;
-                    // jugador->pos.x = GetScreenWidth() / 2.0f;
-                    // jugador->pos.y = GetScreenHeight() / 2.0f;
                     band->batalla = 0;
                     jugador->dinero += 5;
+                    jugador->exp += 25;
+                    if (jugador->exp >= 100)
+                    {
+                        jugador->nivel += 1;
+                        jugador->vida_max += 10;
+                        jugador->exp = 0;
+                        DrawText("¡Subiste de nivel!", GetScreenWidth() * 0.75f, GetScreenHeight() * 0.65f, 35, WHITE);
+                    }
                     i = 0;
                     *estado = BATALLA_MENU;
                 }
@@ -921,11 +975,12 @@ void batalla(Vector2 *posf, sTband *band, Color green, Texture2D flecha, sTplaye
                     // jugador->pos.y = GetScreenHeight() / 2.0f;
                     band->batalla = 0;
                     jugador->dinero += 25;
-                    jugador->exp += 25;
-                    if(jugador->exp == 100)
+                    jugador->exp += 50;
+                    if (jugador->exp >= 100)
                     {
                         jugador->nivel += 1;
-                        jugador->vida_max += 10;
+                        jugador->vida_max += 20;
+                        jugador->exp = 0;
                     }
                     i = 0;
                     *estado = BATALLA_MENU;
@@ -936,12 +991,12 @@ void batalla(Vector2 *posf, sTband *band, Color green, Texture2D flecha, sTplaye
 
         if (i >= 0)
         {
-            DrawText("Derrotaste a tu enemigo.", GetScreenWidth() * 0.65f, GetScreenHeight() * 0.75f, 35, WHITE);
+            DrawText(TextFormat("Tu nivel es %d", jugador->nivel), GetScreenWidth() * 0.65f, GetScreenHeight() * 0.65f, 35, WHITE);
             if (*zombie_activo < 6)
             {
                 if (i >= 1)
                 {
-                    sprintf(msj, "Obtienes %d monedas.", 5);
+                DrawText("Derrotaste a tu enemigo.", GetScreenWidth() * 0.65f, GetScreenHeight() * 0.75f, 35, WHITE);    sprintf(msj, "Obtienes %d monedas.", 5);
                     DrawText(msj, GetScreenWidth() * 0.65f, GetScreenHeight() * 0.80f, 35, GOLD);
                     if (i >= 2)
                     {
